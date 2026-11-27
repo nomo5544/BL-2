@@ -41,7 +41,11 @@ const I18N = {
         limitSaveBtn: 'так',
         timerStart: 'Старт',
         timerStop: 'Стоп',
-        cacheResetConfirm: 'Оновити застосунок до найновішої версії?'
+        cacheResetConfirm: 'Оновити застосунок до найновішої версії?',
+        installBtn: 'Встановити додаток',
+        iosInstallTitle: 'Встановлення на iPhone / iPad',
+        iosInstallSteps: '1. Натисніть кнопку «Поділитися» у панелі Safari.\n2. Прокрутіть вниз і виберіть «На початковий екран».',
+        iosInstallClose: 'Закрити'
     },
     en: {
         langLabel: 'Language',
@@ -75,7 +79,11 @@ const I18N = {
         limitSaveBtn: 'ok',
         timerStart: 'Start',
         timerStop: 'Stop',
-        cacheResetConfirm: 'Update the app to the latest version?'
+        cacheResetConfirm: 'Update the app to the latest version?',
+        installBtn: 'Install app',
+        iosInstallTitle: 'Install on iPhone / iPad',
+        iosInstallSteps: '1. Tap the Share button in Safari.\n2. Scroll down and tap "Add to Home Screen".',
+        iosInstallClose: 'Close'
     },
     ru: {
         langLabel: 'Выбор языка',
@@ -109,7 +117,11 @@ const I18N = {
         limitSaveBtn: 'да',
         timerStart: 'Старт',
         timerStop: 'Стоп',
-        cacheResetConfirm: 'Обновить приложение до последней версии?'
+        cacheResetConfirm: 'Обновить приложение до последней версии?',
+        installBtn: 'Установить приложение',
+        iosInstallTitle: 'Установка на iPhone / iPad',
+        iosInstallSteps: '1. Нажмите кнопку «Поделиться» в панели Safari.\n2. Прокрутите вниз и выберите «На экран „Домой“».',
+        iosInstallClose: 'Закрыть'
     }
 };
 
@@ -1449,6 +1461,88 @@ function resetAppCache() {
     Promise.all(tasks).then(() => window.location.reload());
 }
 
+/* ---------- Встановлення PWA ---------- */
+let deferredInstallPrompt = null;
+
+function isStandaloneMode() {
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+        window.navigator.standalone === true;
+}
+
+function isIOSDevice() {
+    const ua = window.navigator.userAgent || '';
+    const isAppleMobile = /iPad|iPhone|iPod/.test(ua);
+    const isIpadOS = window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1;
+    return isAppleMobile || isIpadOS;
+}
+
+function updateInstallButton() {
+    const btn = $('install-app-btn');
+    if (!btn) return;
+    if (isStandaloneMode()) {
+        btn.hidden = true;
+        return;
+    }
+    const isSafari = /^((?!chrome|android).)*safari/i.test(window.navigator.userAgent || '');
+    btn.hidden = !(deferredInstallPrompt || (isIOSDevice() && isSafari));
+}
+
+function openIosInstallDialog() {
+    const dialog = $('iosInstallDialog');
+    if (dialog) dialog.style.display = 'flex';
+}
+
+function closeIosInstallDialog() {
+    const dialog = $('iosInstallDialog');
+    if (dialog) dialog.style.display = 'none';
+}
+
+async function handleInstallClick() {
+    if (deferredInstallPrompt) {
+        const promptEvent = deferredInstallPrompt;
+        deferredInstallPrompt = null;
+        try {
+            await promptEvent.prompt();
+            await promptEvent.userChoice;
+        } catch (e) { /* ignore */ }
+        updateInstallButton();
+    } else if (isIOSDevice()) {
+        openIosInstallDialog();
+    }
+}
+
+function setupPwaInstall() {
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        updateInstallButton();
+    });
+
+    window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        closeIosInstallDialog();
+        updateInstallButton();
+    });
+
+    on('install-app-btn', 'click', handleInstallClick);
+    on('ios-install-close', 'click', closeIosInstallDialog);
+    const iosDialog = $('iosInstallDialog');
+    if (iosDialog) {
+        iosDialog.addEventListener('click', (e) => {
+            if (e.target === iosDialog) closeIosInstallDialog();
+        });
+    }
+
+    if (window.matchMedia) {
+        const mql = window.matchMedia('(display-mode: standalone)');
+        const onChange = () => updateInstallButton();
+        if (mql.addEventListener) mql.addEventListener('change', onChange);
+        else if (mql.addListener) mql.addListener(onChange);
+    }
+
+    updateInstallButton();
+}
+
 /* ---------- Локалізація інтерфейсу ---------- */
 function updateLangSwitcher() {
     const switcher = $('lang-switcher');
@@ -1514,6 +1608,15 @@ function applyLanguage(lang, opts) {
     const timerToggle = $('timer-toggle');
     if (timerToggle) timerToggle.textContent = timer.running ? t('timerStop') : t('timerStart');
 
+    const installBtn = $('install-app-btn');
+    if (installBtn) installBtn.textContent = t('installBtn');
+    const iosTitle = $('ios-install-title');
+    if (iosTitle) iosTitle.textContent = t('iosInstallTitle');
+    const iosSteps = $('ios-install-steps');
+    if (iosSteps) iosSteps.textContent = t('iosInstallSteps');
+    const iosClose = $('ios-install-close');
+    if (iosClose) iosClose.textContent = t('iosInstallClose');
+
     if (currentPageIndex === null && $('textcontent')) {
         $('textcontent').innerHTML = t('welcomeHtml') || defaultContentHtml;
     } else if (currentPageIndex !== null && (!opts || !opts.skipPageReload)) {
@@ -1556,6 +1659,7 @@ function init() {
     });
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && $('addDialog').style.display === 'flex') closeAddDialog();
+        if (e.key === 'Escape' && $('iosInstallDialog') && $('iosInstallDialog').style.display === 'flex') closeIosInstallDialog();
     });
 
     const tabs = $('side-tabs');
@@ -1575,6 +1679,7 @@ function init() {
     setupScrollHiding();
     setupFileImport();
     setupTimerProgress();
+    setupPwaInstall();
 
     resetTimer();
     applyLanguage(currentLang, { skipPageReload: true });
@@ -1583,8 +1688,7 @@ function init() {
     if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('sw.js').catch(err => console.error('SW:', err));
     }
-    if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches &&
-        navigator.storage && navigator.storage.persist) {
+    if (isStandaloneMode() && navigator.storage && navigator.storage.persist) {
         navigator.storage.persist().catch(() => {});
     }
     displayVersion();

@@ -5,8 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bible Text Folder</title>
     <meta name="theme-color" content="#ffffff">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="BiblePreview">
     <link rel="stylesheet" href="style.css">
     <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" sizes="192x192" href="icon192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="icon512.png">
     <link rel="apple-touch-icon" href="icon192.png">
 </head>
 <body>
@@ -22,10 +28,21 @@
             <div id="textcontent">
                 <p>«Коли хто говорить, говори, як Божі слова. Коли хто служить, то служи, як від сили, яку дає Бог, щоб Бог прославлявся в усьому Ісусом Христом, що Йому слава та влада на віки вічні, амінь.» (1 Петра 4:11)</p>
             </div>
-            <div style="text-align: center; padding: 20px; opacity: 0.3; font-size: 13px; font-family: sans-serif;">
-                <span id="app-version-label">Версія:</span> <span id="app-version" style="cursor: pointer;">...</span>
+            <div class="app-footer">
+                <button type="button" id="install-app-btn" class="install-app-btn" hidden>Встановити додаток</button>
+                <div class="app-version-wrap">
+                    <span id="app-version-label">Версія:</span> <span id="app-version" style="cursor: pointer;">...</span>
+                </div>
             </div>
         </main>
+    </div>
+
+    <div id="iosInstallDialog" class="modal" style="display:none;">
+        <div class="modal-content ios-install-modal">
+            <h3 id="ios-install-title">Встановлення на iPhone / iPad</h3>
+            <p id="ios-install-steps">1. Натисніть кнопку <strong>Поділитися</strong> у панелі Safari.<br>2. Прокрутіть вниз і виберіть <strong>На початковий екран</strong>.</p>
+            <button type="button" id="ios-install-close" class="cancel-btn">Закрити</button>
+        </div>
     </div>
 
     <div id="addDialog" class="modal" style="display:none;">

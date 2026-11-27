@@ -500,6 +500,60 @@ test('англійські та російські скорочення без �
     same(ruRefs, ['Иисус Навин|1|8', '1 Царств|1|1', '3 Царств|1|1', 'Иоанна|3|16', 'Откровение|21|4']);
 });
 
+section('PWA та закріплений перемикач мови');
+test('manifest.webmanifest валідний і всі іконки існують на диску', () => {
+    const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
+    assert.strictEqual(manifest.display, 'standalone');
+    assert.strictEqual(manifest.start_url, '/');
+    assert.strictEqual(manifest.scope, '/');
+    assert.ok(manifest.short_name && manifest.short_name.length <= 12);
+    assert.ok(Array.isArray(manifest.icons) && manifest.icons.length >= 2);
+    for (const icon of manifest.icons) {
+        const rel = icon.src.replace(/^\//, '');
+        assert.ok(fs.existsSync(path.join(root, rel)), 'відсутній файл іконки: ' + icon.src);
+    }
+});
+test('перемикач мов не ховається при прокрутці і має розмір як блок ліміту часу', () => {
+    const css = fs.readFileSync(path.join(root, 'style.css'), 'utf8');
+    const scrolledBlock = css.match(/body\.scrolled-down[\s\S]*?\{[\s\S]*?\}/);
+    assert.ok(scrolledBlock, 'має бути правило body.scrolled-down');
+    assert.ok(!scrolledBlock[0].includes('.lang-switcher'), '.lang-switcher не повинен ховатися при прокрутці');
+    const stickyMatch = css.match(/\.folder-container\.empty-folder\s+\.lang-switcher\s*\{[\s\S]*?\}/);
+    assert.ok(stickyMatch && /position:\s*sticky/.test(stickyMatch[0]));
+    const compactMatch = css.match(/\.folder-container:not\(\.empty-folder\)\s+\.lang-switcher\s*\{[\s\S]*?\}/);
+    assert.ok(compactMatch);
+    assert.ok(/min-width:\s*100px/.test(compactMatch[0]));
+    assert.ok(/height:\s*26px/.test(compactMatch[0]));
+});
+test('кнопка встановлення PWA реагує на beforeinstallprompt / appinstalled і ховається в standalone', async () => {
+    const a = await makeApp();
+    const btn = a.document.getElementById('install-app-btn');
+    assert.ok(btn);
+    assert.strictEqual(btn.hidden, true);
+
+    const promptEvent = new a.Event('beforeinstallprompt', { cancelable: true });
+    let prompted = false;
+    promptEvent.prompt = async () => { prompted = true; };
+    promptEvent.userChoice = Promise.resolve({ outcome: 'accepted' });
+    a.window.dispatchEvent(promptEvent);
+    assert.strictEqual(promptEvent.defaultPrevented, true);
+    assert.strictEqual(btn.hidden, false);
+
+    a.document.querySelector('.lang-btn[data-lang="en"]').click();
+    assert.strictEqual(btn.textContent, 'Install app');
+
+    btn.click();
+    await new Promise(r => setTimeout(r, 10));
+    assert.strictEqual(prompted, true);
+    assert.strictEqual(btn.hidden, true);
+
+    // Перевірка standalone режиму
+    const standalone = await makeApp(null, true);
+    standalone.matchMedia = (q) => ({ matches: /standalone/.test(q) });
+    standalone.dispatchEvent(new standalone.Event('beforeinstallprompt', { cancelable: true }));
+    assert.strictEqual(standalone.document.getElementById('install-app-btn').hidden, true);
+});
+
 (async () => {
     w = await makeApp();
     w.setBibleData(bible);

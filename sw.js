@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bible-app-v1.0172';
+const CACHE_NAME = 'bible-app-v1.0173';
 
 // Без цих файлів застосунок не працює офлайн — якщо один не завантажиться, установка скасовується
 const CORE_ASSETS = [
@@ -13,8 +13,6 @@ const CORE_ASSETS = [
 // Другорядні файли: помилка завантаження одного з них не блокує установку
 const OPTIONAL_ASSETS = [
   './sw.js', // кешуємо сам себе, щоб номер версії показувався офлайн
-  './bibleTextEN.json',
-  './bibleTextRU.json',
   './fone.jpg',
   './icon192.png',
   './icon512.png',
