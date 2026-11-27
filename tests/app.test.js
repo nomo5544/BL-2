@@ -19,7 +19,7 @@ async function makeApp(store, touch) {
     for (const k in (store || {})) dom.window.localStorage.setItem(k, store[k]);
     dom.window.fflate = require('fflate');
     dom.window.TextDecoder = require('util').TextDecoder; // у справжньому браузері він є
-    dom.window.eval(script + '\nwindow.__bookLookup = bookLookup;');
+    dom.window.eval(script + '\nwindow.__bookLookup = bookLookup; window.__bibleBooks = BIBLE_BOOKS;');
     dom.window.eval(importScript);
     return dom.window;
 }
@@ -441,6 +441,63 @@ test('після багатьох перемикань вкладок слуха
 test('у розмітці немає кнопок експорту/імпорту', () => {
     assert.strictEqual(w.document.getElementById('export-btn'), null);
     assert.strictEqual(w.document.getElementById('import-btn'), null);
+});
+
+section('Багатомовне розпізнавання та бази Біблії (uk / en / ru)');
+test('усі 66 книг відповідають ключам bibleText.json, bibleTextEN.json та bibleTextRU.json', () => {
+    const bibleEN = JSON.parse(fs.readFileSync(path.join(root, 'bibleTextEN.json'), 'utf8'));
+    const bibleRU = JSON.parse(fs.readFileSync(path.join(root, 'bibleTextRU.json'), 'utf8'));
+    const booksEN = new Set(Object.keys(bibleEN).map(k => k.replace(/ \d+:\d+$/, '')));
+    const booksRU = new Set(Object.keys(bibleRU).map(k => k.replace(/ \d+:\d+$/, '')));
+    for (const b of w.__bibleBooks) {
+        assert.ok(booksEN.has(b.en), 'відсутня EN книга: ' + b.en);
+        assert.ok(booksRU.has(b.ru), 'відсутня RU книга: ' + b.ru);
+    }
+});
+test('розпізнавання та підказка залежать від обраної мови інтерфейсу (EN / RU / UK)', async () => {
+    const bibleEN = JSON.parse(fs.readFileSync(path.join(root, 'bibleTextEN.json'), 'utf8'));
+    const bibleRU = JSON.parse(fs.readFileSync(path.join(root, 'bibleTextRU.json'), 'utf8'));
+    const fetched = [];
+    const a = await makeApp({ bible_pages: JSON.stringify([{ title: 'T', content: '<p>John 3:16 and 1 Цар 1:1 and Ів 3:16</p>' }]) });
+    a.fetch = async (url) => {
+        fetched.push(url);
+        const map = { 'bibleText.json': bible, 'bibleTextEN.json': bibleEN, 'bibleTextRU.json': bibleRU };
+        return { ok: true, status: 200, json: async () => map[url] };
+    };
+    a.setBibleData(bible, 'uk');
+
+    // UK: 1 Цар -> 1 Царів, підказка українською
+    const linksUk = [...a.document.querySelectorAll('.bible-link')];
+    assert.strictEqual(linksUk[1].dataset.book, '1 Царів');
+    linksUk[2].dispatchEvent(new a.MouseEvent('mouseover', { bubbles: true }));
+    assert.ok(a.document.getElementById('bible-tooltip').textContent.includes('Так бо Бог полюбив світ'));
+
+    // Перемикаємо на EN: завантажується bibleTextEN.json, підказка англійською
+    a.document.querySelector('.lang-btn[data-lang="en"]').click();
+    await new Promise(r => setTimeout(r, 20));
+    assert.ok(fetched.includes('bibleTextEN.json'));
+    const linksEn = [...a.document.querySelectorAll('.bible-link')];
+    assert.strictEqual(linksEn[0].dataset.book, 'John');
+    linksEn[0].dispatchEvent(new a.MouseEvent('mouseover', { bubbles: true }));
+    assert.ok(a.document.getElementById('bible-tooltip').textContent.includes('For this is the way God loved the world'));
+
+    // Перемикаємо на RU: 1 Цар -> 1 Царств, завантажується bibleTextRU.json, підказка російською
+    a.document.querySelector('.lang-btn[data-lang="ru"]').click();
+    await new Promise(r => setTimeout(r, 20));
+    assert.ok(fetched.includes('bibleTextRU.json'));
+    const linksRu = [...a.document.querySelectorAll('.bible-link')];
+    assert.strictEqual(linksRu[1].dataset.book, '1 Царств');
+    linksRu[0].dispatchEvent(new a.MouseEvent('mouseover', { bubbles: true }));
+    assert.ok(a.document.getElementById('bible-tooltip').textContent.includes('Ибо так возлюбил Бог мир'));
+});
+test('англійські та російські скорочення без хибних спрацьовувань', () => {
+    const enRefs = Array.from(w.findReferences('I am 5, he is 5, in 5 min; Gen 1:1; 1 Pet 4:11; Ps 23; Rev 21:4', 'en'))
+        .map(r => `${r.book}|${r.chapter}|${r.verses}`);
+    same(enRefs, ['Genesis|1|1', '1 Peter|4|11', 'Psalms|23|', 'Revelation|21|4']);
+
+    const ruRefs = Array.from(w.findReferences('об 8 часов; Иис. Нав. 1:8; 1 Цар 1:1; 3 Цар 1:1; Ин 3:16; Откр 21:4', 'ru'))
+        .map(r => `${r.book}|${r.chapter}|${r.verses}`);
+    same(ruRefs, ['Иисус Навин|1|8', '1 Царств|1|1', '3 Царств|1|1', 'Иоанна|3|16', 'Откровение|21|4']);
 });
 
 (async () => {
