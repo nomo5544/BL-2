@@ -443,25 +443,34 @@ test('у розмітці немає кнопок експорту/імпорт�
     assert.strictEqual(w.document.getElementById('import-btn'), null);
 });
 
-section('Багатомовне розпізнавання та бази Біблії (uk / en / ru)');
-test('усі 66 книг відповідають ключам bibleText.json, bibleTextEN.json та bibleTextRU.json', () => {
+section('Багатомовне розпізнавання та бази Біблії (uk / en / ru / es)');
+test('усі 66 книг відповідають ключам bibleText.json, bibleTextEN.json, bibleTextRU.json та bibleTextES.json', () => {
     const bibleEN = JSON.parse(fs.readFileSync(path.join(root, 'bibleTextEN.json'), 'utf8'));
     const bibleRU = JSON.parse(fs.readFileSync(path.join(root, 'bibleTextRU.json'), 'utf8'));
+    const bibleES = JSON.parse(fs.readFileSync(path.join(root, 'bibleTextES.json'), 'utf8'));
     const booksEN = new Set(Object.keys(bibleEN).map(k => k.replace(/ \d+:\d+$/, '')));
     const booksRU = new Set(Object.keys(bibleRU).map(k => k.replace(/ \d+:\d+$/, '')));
+    const booksES = new Set(Object.keys(bibleES).map(k => k.replace(/ \d+:\d+$/, '')));
     for (const b of w.__bibleBooks) {
         assert.ok(booksEN.has(b.en), 'відсутня EN книга: ' + b.en);
         assert.ok(booksRU.has(b.ru), 'відсутня RU книга: ' + b.ru);
+        assert.ok(booksES.has(b.es), 'відсутня ES книга: ' + b.es);
     }
 });
-test('розпізнавання та підказка залежать від обраної мови інтерфейсу (EN / RU / UK)', async () => {
+test('розпізнавання та підказка залежать від обраної мови інтерфейсу (EN / RU / ES / UK)', async () => {
     const bibleEN = JSON.parse(fs.readFileSync(path.join(root, 'bibleTextEN.json'), 'utf8'));
     const bibleRU = JSON.parse(fs.readFileSync(path.join(root, 'bibleTextRU.json'), 'utf8'));
+    const bibleES = JSON.parse(fs.readFileSync(path.join(root, 'bibleTextES.json'), 'utf8'));
     const fetched = [];
     const a = await makeApp({ bible_pages: JSON.stringify([{ title: 'T', content: '<p>John 3:16 and 1 Цар 1:1 and Ів 3:16</p>' }]) });
     a.fetch = async (url) => {
         fetched.push(url);
-        const map = { 'bibleText.json': bible, 'bibleTextEN.json': bibleEN, 'bibleTextRU.json': bibleRU };
+        const map = {
+            'bibleText.json': bible,
+            'bibleTextEN.json': bibleEN,
+            'bibleTextRU.json': bibleRU,
+            'bibleTextES.json': bibleES
+        };
         return { ok: true, status: 200, json: async () => map[url] };
     };
     a.setBibleData(bible, 'uk');
@@ -489,8 +498,19 @@ test('розпізнавання та підказка залежать від �
     assert.strictEqual(linksRu[1].dataset.book, '1 Царств');
     linksRu[0].dispatchEvent(new a.MouseEvent('mouseover', { bubbles: true }));
     assert.ok(a.document.getElementById('bible-tooltip').textContent.includes('Ибо так возлюбил Бог мир'));
+
+    // Перемикаємо на ES: завантажується bibleTextES.json, підказка іспанською
+    const esBtn = a.document.querySelector('.lang-btn[data-lang="es"]');
+    assert.ok(esBtn, 'повинна бути кнопка для іспанської мови');
+    esBtn.click();
+    await new Promise(r => setTimeout(r, 20));
+    assert.ok(fetched.includes('bibleTextES.json'));
+    const linksEs = [...a.document.querySelectorAll('.bible-link')];
+    assert.strictEqual(linksEs[0].dataset.book, 'Juan');
+    linksEs[0].dispatchEvent(new a.MouseEvent('mouseover', { bubbles: true }));
+    assert.ok(a.document.getElementById('bible-tooltip').textContent.includes('Porque de tal manera amó Dios al mundo'));
 });
-test('англійські та російські скорочення без хибних спрацьовувань', () => {
+test('англійські, російські та іспанські скорочення без хибних спрацьовувань', () => {
     const enRefs = Array.from(w.findReferences('I am 5, he is 5, in 5 min; Gen 1:1; 1 Pet 4:11; Ps 23; Rev 21:4', 'en'))
         .map(r => `${r.book}|${r.chapter}|${r.verses}`);
     same(enRefs, ['Genesis|1|1', '1 Peter|4|11', 'Psalms|23|', 'Revelation|21|4']);
@@ -498,18 +518,24 @@ test('англійські та російські скорочення без �
     const ruRefs = Array.from(w.findReferences('об 8 часов; Иис. Нав. 1:8; 1 Цар 1:1; 3 Цар 1:1; Ин 3:16; Откр 21:4', 'ru'))
         .map(r => `${r.book}|${r.chapter}|${r.verses}`);
     same(ruRefs, ['Иисус Навин|1|8', '1 Царств|1|1', '3 Царств|1|1', 'Иоанна|3|16', 'Откровение|21|4']);
+
+    const esRefs = Array.from(w.findReferences('Él es 5 veces mayor; en mi 5 casa; ha 3 días; he 2 veces; Gén 1:1; 1 Ped 4:11; Sal 23; Eclesiastés 3:1; Cantares 2:1; Hageo 2:9; Apoc 21:4', 'es'))
+        .map(r => `${r.book}|${r.chapter}|${r.verses}`);
+    same(esRefs, ['Génesis|1|1', '1 Pedro|4|11', 'Salmos|23|', 'Ecclesiastés|3|1', 'Canción de canciones|2|1', 'Haggeo|2|9', 'Revelación|21|4']);
 });
 
 section('PWA та закріплений перемикач мови');
-test('manifest.webmanifest валідний і всі іконки існують на диску', () => {
+test('manifest.webmanifest валідний, зберігає повну адресу на підшляхах і всі іконки існують на диску', () => {
     const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
     assert.strictEqual(manifest.display, 'standalone');
-    assert.strictEqual(manifest.start_url, '/');
-    assert.strictEqual(manifest.scope, '/');
+    assert.strictEqual(manifest.start_url, './');
+    assert.strictEqual(manifest.scope, './');
+    assert.strictEqual(new URL(manifest.start_url, 'https://nomo5544.github.io/BL-2/manifest.webmanifest').href, 'https://nomo5544.github.io/BL-2/');
+    assert.strictEqual(new URL(manifest.scope, 'https://nomo5544.github.io/BL-2/manifest.webmanifest').href, 'https://nomo5544.github.io/BL-2/');
     assert.ok(manifest.short_name && manifest.short_name.length <= 12);
     assert.ok(Array.isArray(manifest.icons) && manifest.icons.length >= 2);
     for (const icon of manifest.icons) {
-        const rel = icon.src.replace(/^\//, '');
+        const rel = icon.src.replace(/^\.?\//, '');
         assert.ok(fs.existsSync(path.join(root, rel)), 'відсутній файл іконки: ' + icon.src);
     }
 });
