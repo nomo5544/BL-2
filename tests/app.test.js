@@ -457,6 +457,19 @@ test('усі 66 книг відповідають ключам bibleText.json, b
         assert.ok(booksES.has(b.es), 'відсутня ES книга: ' + b.es);
     }
 });
+test('bibleTextEN.json не містить заголовків розділів чи символів ¶', () => {
+    const bibleEN = JSON.parse(fs.readFileSync(path.join(root, 'bibleTextEN.json'), 'utf8'));
+    assert.strictEqual(bibleEN['Genesis 1:1'], 'In the beginning God created the heavens and the earth.');
+    assert.strictEqual(bibleEN['Matthew 1:1'], 'This is the record of the genealogy of Jesus Christ, the son of David, the son of Abraham.');
+    assert.strictEqual(bibleEN['Psalms 1:1'].startsWith('How blessed is the one'), true);
+    assert.strictEqual(bibleEN['Romans 1:1'].startsWith('From Paul, a slave of Christ Jesus'), true);
+    assert.strictEqual(bibleEN['John 19:16'], 'Then Pilate handed him over to them to be crucified. So they took Jesus,');
+    for (const [k, v] of Object.entries(bibleEN)) {
+        assert.ok(v.length > 0, 'порожній вірш: ' + k);
+        assert.ok(!v.includes('¶'), 'залишився ¶ у ' + k);
+        assert.ok(!/[a-z][A-Z]/.test(v), 'залишився склеєний заголовок у ' + k + ': ' + v);
+    }
+});
 test('розпізнавання та підказка залежать від обраної мови інтерфейсу (EN / RU / ES / UK)', async () => {
     const bibleEN = JSON.parse(fs.readFileSync(path.join(root, 'bibleTextEN.json'), 'utf8'));
     const bibleRU = JSON.parse(fs.readFileSync(path.join(root, 'bibleTextRU.json'), 'utf8'));
