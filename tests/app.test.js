@@ -470,6 +470,26 @@ test('bibleTextEN.json не містить заголовків розділів
         assert.ok(!/[a-z][A-Z]/.test(v), 'залишився склеєний заголовок у ' + k + ': ' + v);
     }
 });
+test('bibleTextRU.json не містить склеєних слів і пропущених пробілів', () => {
+    const bibleRU = JSON.parse(fs.readFileSync(path.join(root, 'bibleTextRU.json'), 'utf8'));
+    assert.ok(bibleRU['Бытие 2:19'].includes('всех птиц небесных'));
+    assert.ok(bibleRU['Бытие 10:32'].includes('распространились народы по земле'));
+    assert.ok(bibleRU['Бытие 8:1'].includes('скотах, (и о всех птицах, и о всех гадах пресмыкающихся,) бывших с ним'));
+    assert.ok(bibleRU['Иисус Навин 6:1'].includes('был заперт от страха'));
+    assert.ok(bibleRU['Псалтирь 53:1'].includes('(52:2) Сказал безумец'));
+    assert.ok(bibleRU['Псалтирь 115:12'].includes('благословляет дом Израилев'));
+    assert.ok(bibleRU['Римлянам 8:26'].includes('ибо мы не знаем'));
+    assert.ok(bibleRU['2 Коринфянам 11:23'].includes('говорю:) я больше'));
+    for (const [k, v] of Object.entries(bibleRU)) {
+        assert.ok(v.length > 0, 'порожній вірш: ' + k);
+        assert.ok(!/[а-яё][А-ЯЁ]/.test(v), 'залишилося склеювання регістрів у ' + k);
+        assert.ok(!/[,.;:!?][а-яёА-ЯЁ«„(]/.test(v), 'пропущений пробіл після пунктуації у ' + k);
+        assert.ok(!/[а-яёА-ЯЁ0-9,;:.!?][«(„]/.test(v), 'пропущений пробіл перед дужкою/лапками у ' + k);
+        assert.ok(!/[»)][а-яёА-ЯЁ0-9(]/.test(v), 'пропущений пробіл після дужки/лапок у ' + k);
+        assert.ok(!/[^\s][\u2013\u2014]|[\u2013\u2014][^\s]/.test(v), 'пропущений пробіл біля тире у ' + k);
+        assert.ok(!/(втеле|вудалении|чтооно|птицнебесных|распространилисьнароды|благословляетдом|запертот)/.test(v), 'залишилося склеєне слово у ' + k);
+    }
+});
 test('розпізнавання та підказка залежать від обраної мови інтерфейсу (EN / RU / ES / UK)', async () => {
     const bibleEN = JSON.parse(fs.readFileSync(path.join(root, 'bibleTextEN.json'), 'utf8'));
     const bibleRU = JSON.parse(fs.readFileSync(path.join(root, 'bibleTextRU.json'), 'utf8'));
