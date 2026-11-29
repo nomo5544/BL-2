@@ -753,7 +753,7 @@ test('інверсія кольорів вкладок, зафарбування
     a.document.getElementById('resetTimerBtn').click();
     assert.ok(!limitBtn.classList.contains('active'), 'після скидання кнопка ліміту знову біла');
 });
-test('відступи .paper-page: у телефоні (портрет і ландшафт) та планшеті лівий = правому, на десктопі лівий трохи більший', () => {
+test('відступи .paper-page: у телефоні (15px портрет, 20px ландшафт), у планшеті лівий = правому, на десктопі лівий трохи більший', () => {
     const css = fs.readFileSync(path.join(root, 'style.css'), 'utf8');
 
     // Десктоп: лівий зменшено, але залишається трохи більшим за правий (8vw + 20px > 8vw)
@@ -765,7 +765,7 @@ test('відступи .paper-page: у телефоні (портрет і ла�
     assert.ok(tabletBlock, 'має бути правило для планшета');
     assert.ok(/padding:\s*50px max\(24px, 4vw\) 40px max\(24px, 4vw\);/.test(tabletBlock[1]), 'у планшеті лівий і правий відступи однакові');
 
-    // Телефон вертикально: лівий = правому (10px)
+    // Телефон вертикально: правий 10px, лівий 15px (+5px)
     const mobileBlock = /@media\s*\(max-width:\s*600px\)\s*\{([\s\S]*?)\n\}/.exec(css);
     assert.ok(mobileBlock);
     const paperRule = /(?:^|\n)\s*\.paper-page\s*\{([^}]*)\}/.exec(mobileBlock[1]);
@@ -774,12 +774,12 @@ test('відступи .paper-page: у телефоні (портрет і ла�
     assert.ok(padMatch);
     const parts = padMatch[1].trim().split(/\s+/);
     assert.strictEqual(parts[1], '10px');
-    assert.strictEqual(parts[parts.length === 3 ? 1 : 3], parts[1], 'лівий відступ має дорівнювати правому');
+    assert.strictEqual(parts[3], '15px', 'у вертикальному положенні лівий відступ має бути 15px');
 
-    // Телефон горизонтально: лівий = правому (10px)
+    // Телефон горизонтально: правий 10px, лівий 20px (+10px)
     const landscapeBlock = /@media\s*\(max-height:\s*540px\)\s*and\s*\(orientation:\s*landscape\)\s*\{([\s\S]*?)\n\}/.exec(css);
     assert.ok(landscapeBlock, 'має бути правило для горизонтального положення телефону');
-    assert.ok(/padding:\s*56px 10px 30px 10px;/.test(landscapeBlock[1]), 'у горизонтальному положенні телефону лівий і правий відступи однакові');
+    assert.ok(/padding:\s*56px 10px 30px 20px;/.test(landscapeBlock[1]), 'у горизонтальному положенні телефону лівий відступ має бути 20px');
 });
 
 (async () => {
