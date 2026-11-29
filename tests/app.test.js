@@ -753,6 +753,18 @@ test('інверсія кольорів вкладок, зафарбування
     a.document.getElementById('resetTimerBtn').click();
     assert.ok(!limitBtn.classList.contains('active'), 'після скидання кнопка ліміту знову біла');
 });
+test('в мобільній версії лівий відступ .paper-page дорівнює правому', () => {
+    const css = fs.readFileSync(path.join(root, 'style.css'), 'utf8');
+    const mobileBlock = /@media\s*\(max-width:\s*600px\)\s*\{([\s\S]*?)\n\}/.exec(css);
+    assert.ok(mobileBlock);
+    const paperRule = /(?:^|\n)\s*\.paper-page\s*\{([^}]*)\}/.exec(mobileBlock[1]);
+    assert.ok(paperRule);
+    const padMatch = /padding:\s*([^;]+);/.exec(paperRule[1]);
+    assert.ok(padMatch);
+    const parts = padMatch[1].trim().split(/\s+/);
+    assert.strictEqual(parts[1], '10px');
+    assert.strictEqual(parts[parts.length === 3 ? 1 : 3], parts[1], 'лівий відступ має дорівнювати правому');
+});
 
 (async () => {
     w = await makeApp();

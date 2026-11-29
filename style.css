@@ -520,7 +520,7 @@ body {
 /* Вузькі екрани (телефон) */
 @media (max-width: 600px) {
     .paper-page {
-        padding: 90px 10px 30px calc(var(--sidebar-width) + 16px); /* зверху місце для таймера, зліва для закладок */
+        padding: 90px 10px 30px 10px; /* зверху місце для таймера; лівий і правий відступи однакові */
     }
     #textcontent {
         font-size: 20.5px;   /* 22.5 / 14.667 = 1.534;  22.5 / 16 = 1.406 */
