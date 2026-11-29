@@ -19,10 +19,10 @@ body {
 .tabs-container {
     position: fixed;
     left: 5px;
-    top: 162px;
+    top: 164px;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 6px;
     z-index: 100; /* Піднімаємо вище за все */
     width: var(--sidebar-width);
     pointer-events: auto; /* Дозволяємо кліки */

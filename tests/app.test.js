@@ -815,8 +815,8 @@ test('кнопки таймера над дисплеєм, рівні висот
     assert.strictEqual(addH, tabH, 'висота кнопки «додати» має дорівнювати висоті вкладки');
     assert.strictEqual(limitTimerGap, 4);
     assert.strictEqual(addTop, 122 + 2 * limitTimerGap, 'кнопка «додати» зміщена вниз на дві відстані між лімітом і таймером');
-    assert.strictEqual(tabsTop - (addTop + addH), limitTimerGap, 'відступ між «додати» і вкладками дорівнює відступу між лімітом і таймером');
-    assert.strictEqual(tabsGap, tabsTop - (addTop + addH), 'відстань між вкладками дорівнює відстані між «додати» і першою вкладкою');
+    assert.strictEqual(tabsTop - (addTop + addH), 6, 'відступ між «додати» і першою вкладкою дорівнює 6px');
+    assert.strictEqual(tabsGap, 6, 'відстань між вкладками дорівнює 6px');
 });
 
 (async () => {
