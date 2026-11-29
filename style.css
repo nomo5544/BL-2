@@ -614,7 +614,7 @@ body.scrolled-down .timer-container {
     width: auto;
     z-index: 3000;
     height: 26px;
-    padding: 0 8px;
+    padding: 0 4px;
     font-family: inherit;
     font-size: 14px;
     color: #5d2e0a;
