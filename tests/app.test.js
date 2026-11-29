@@ -781,6 +781,43 @@ test('відступи .paper-page: у телефоні (15px портрет, 20
     assert.ok(landscapeBlock, 'має бути правило для горизонтального положення телефону');
     assert.ok(/padding:\s*56px 10px 30px 20px;/.test(landscapeBlock[1]), 'у горизонтальному положенні телефону лівий відступ має бути 20px');
 });
+test('кнопки таймера над дисплеєм, рівні висоти кнопок і однаковий відступ від «додати» до вкладок', () => {
+    const css = fs.readFileSync(path.join(root, 'style.css'), 'utf8');
+    const timerChildren = Array.from(w.document.querySelectorAll('#pwa-timer > div')).map(el => el.className);
+    assert.deepStrictEqual(timerChildren, ['timer-controls', 'timer-display'], 'кнопки керування мають бути над дисплеєм таймера');
+
+    const limitH = +/\.timer-limit-btn\s*\{[^}]*(?:^|[;\s])height:\s*(\d+)px/.exec(css)[1];
+    const controlsH = +/\.timer-controls\s*\{[^}]*(?:^|[;\s])height:\s*(\d+)px/.exec(css)[1];
+    const btnH = +/\.timer-btn\s*\{[^}]*(?:^|[;\s])height:\s*(\d+)px/.exec(css)[1];
+    const toggleH = +/#timer-toggle\s*\{[^}]*(?:^|[;\s])height:\s*(\d+)px/.exec(css)[1];
+    const resetH = +/\.timer-btn\.reset\s*\{[^}]*(?:^|[;\s])height:\s*(\d+)px/.exec(css)[1];
+    assert.strictEqual(limitH, 26);
+    assert.strictEqual(controlsH, limitH);
+    assert.strictEqual(btnH, limitH);
+    assert.strictEqual(toggleH, limitH);
+    assert.strictEqual(resetH, limitH);
+
+    const limitRule = /(?:^|\n)\.timer-limit-btn\s*\{([^}]*)\}/.exec(css)[1];
+    const timerTopMatch = css.match(/\.timer-container\s*\{[^}]*\btop:\s*(\d+)px/g);
+    const timerTop = +/top:\s*(\d+)px/.exec(timerTopMatch[timerTopMatch.length - 1])[1];
+    const limitTop = +/\btop:\s*(\d+)px/.exec(limitRule)[1];
+    const limitTimerGap = timerTop - (limitTop + limitH);
+
+    const addRule = /(?:^|\n)\.add-tab-btn\s*\{([^}]*)\}/.exec(css)[1];
+    const tabRule = /(?:^|\n)\.side-tab\s*\{([^}]*)\}/.exec(css)[1];
+    const tabsRule = /(?:^|\n)\.tabs-container\s*\{([^}]*)\}/.exec(css)[1];
+    const addTop = +/\btop:\s*(\d+)px/.exec(addRule)[1];
+    const addH = +/\bheight:\s*(\d+)px/.exec(addRule)[1];
+    const tabH = +/\bheight:\s*(\d+)px/.exec(tabRule)[1];
+    const tabsTop = +/\btop:\s*(\d+)px/.exec(tabsRule)[1];
+    const tabsGap = +/\bgap:\s*(\d+)px/.exec(tabsRule)[1];
+
+    assert.strictEqual(addH, tabH, 'висота кнопки «додати» має дорівнювати висоті вкладки');
+    assert.strictEqual(limitTimerGap, 4);
+    assert.strictEqual(addTop, 122 + 2 * limitTimerGap, 'кнопка «додати» зміщена вниз на дві відстані між лімітом і таймером');
+    assert.strictEqual(tabsTop - (addTop + addH), limitTimerGap, 'відступ між «додати» і вкладками дорівнює відступу між лімітом і таймером');
+    assert.strictEqual(tabsGap, tabsTop - (addTop + addH), 'відстань між вкладками дорівнює відстані між «додати» і першою вкладкою');
+});
 
 (async () => {
     w = await makeApp();
