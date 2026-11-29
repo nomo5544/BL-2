@@ -753,8 +753,19 @@ test('інверсія кольорів вкладок, зафарбування
     a.document.getElementById('resetTimerBtn').click();
     assert.ok(!limitBtn.classList.contains('active'), 'після скидання кнопка ліміту знову біла');
 });
-test('в мобільній версії лівий відступ .paper-page дорівнює правому', () => {
+test('відступи .paper-page: у телефоні (портрет і ландшафт) та планшеті лівий = правому, на десктопі лівий трохи більший', () => {
     const css = fs.readFileSync(path.join(root, 'style.css'), 'utf8');
+
+    // Десктоп: лівий зменшено, але залишається трохи більшим за правий (8vw + 20px > 8vw)
+    const desktopPaper = /(?:^|\n)\s*\.paper-page\s*\{([^}]*)\}/.exec(css)[1];
+    assert.ok(/padding:\s*50px max\(32px, 8vw\) 50px max\(calc\(var\(--sidebar-width\) \+ 8px\), calc\(8vw \+ 20px\)\);/.test(desktopPaper));
+
+    // Планшет: лівий = правому
+    const tabletBlock = /@media\s*\(max-width:\s*1024px\),\s*\(hover:\s*none\)\s*and\s*\(pointer:\s*coarse\)\s*\{([\s\S]*?)\n\}/.exec(css);
+    assert.ok(tabletBlock, 'має бути правило для планшета');
+    assert.ok(/padding:\s*50px max\(24px, 4vw\) 40px max\(24px, 4vw\);/.test(tabletBlock[1]), 'у планшеті лівий і правий відступи однакові');
+
+    // Телефон вертикально: лівий = правому (10px)
     const mobileBlock = /@media\s*\(max-width:\s*600px\)\s*\{([\s\S]*?)\n\}/.exec(css);
     assert.ok(mobileBlock);
     const paperRule = /(?:^|\n)\s*\.paper-page\s*\{([^}]*)\}/.exec(mobileBlock[1]);
@@ -764,6 +775,11 @@ test('в мобільній версії лівий відступ .paper-page �
     const parts = padMatch[1].trim().split(/\s+/);
     assert.strictEqual(parts[1], '10px');
     assert.strictEqual(parts[parts.length === 3 ? 1 : 3], parts[1], 'лівий відступ має дорівнювати правому');
+
+    // Телефон горизонтально: лівий = правому (10px)
+    const landscapeBlock = /@media\s*\(max-height:\s*540px\)\s*and\s*\(orientation:\s*landscape\)\s*\{([\s\S]*?)\n\}/.exec(css);
+    assert.ok(landscapeBlock, 'має бути правило для горизонтального положення телефону');
+    assert.ok(/padding:\s*56px 10px 30px 10px;/.test(landscapeBlock[1]), 'у горизонтальному положенні телефону лівий і правий відступи однакові');
 });
 
 (async () => {

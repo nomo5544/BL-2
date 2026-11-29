@@ -146,7 +146,7 @@ body {
     background: white;
     flex: 1;
     margin-left: 0;
-    padding: 50px max(32px, 8vw) 50px max(calc(var(--sidebar-width) + 28px), 14vw);
+    padding: 50px max(32px, 8vw) 50px max(calc(var(--sidebar-width) + 8px), calc(8vw + 20px));
     box-shadow: -5px 0 15px rgba(0,0,0,0.1);
     min-height: 100vh;
     box-sizing: border-box;
@@ -517,6 +517,13 @@ body {
     }
 }
 
+/* Планшети (вертикально й горизонтально) */
+@media (max-width: 1024px), (hover: none) and (pointer: coarse) {
+    .paper-page {
+        padding: 50px max(24px, 4vw) 40px max(24px, 4vw); /* лівий і правий відступи однакові */
+    }
+}
+
 /* Вузькі екрани (телефон) */
 @media (max-width: 600px) {
     .paper-page {
@@ -544,6 +551,13 @@ body {
     }
     .bible-tooltip {
         font-size: 19px;
+    }
+}
+
+/* Телефон у горизонтальному положенні */
+@media (max-height: 540px) and (orientation: landscape) {
+    .paper-page {
+        padding: 56px 10px 30px 10px; /* лівий і правий відступи однакові */
     }
 }
 
