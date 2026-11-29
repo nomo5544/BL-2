@@ -2,6 +2,7 @@
    Сторінки зберігаються в localStorage, біблійний текст береться з bibleText.json / bibleTextEN.json / bibleTextRU.json. */
 
 const STORAGE_KEY = 'bible_pages';
+const SCROLLS_STORAGE_KEY = 'bible_page_scrolls';
 const LANG_STORAGE_KEY = 'bible_ui_lang';
 const SUPPORTED_LANGS = ['uk', 'en', 'ru', 'es'];
 const DEFAULT_LANG = 'uk';
@@ -196,7 +197,10 @@ let bibleData = {};
 const bibleCache = {};
 const biblePromises = {};
 let pages = [];
+let pageScrolls = [];
 let currentPageIndex = null;  // null = жодна сторінка не відкрита
+let scrollSaveTimer = null;
+let syncScrollHiding = null;
 let defaultContentHtml = '';
 let tooltip = null;
 let tooltipLink = null;
@@ -1150,6 +1154,58 @@ function savePages() {
     }
 }
 
+function getScrollY() {
+    const y = window.scrollY || (document.documentElement && document.documentElement.scrollTop) || 0;
+    return Number.isFinite(y) && y > 0 ? Math.round(y) : 0;
+}
+
+function scrollToY(y) {
+    const target = Number.isFinite(y) && y > 0 ? y : 0;
+    if (typeof window.scrollTo === 'function') {
+        try { window.scrollTo(0, target); } catch (_) { /* ignore */ }
+    }
+    if (document.documentElement) {
+        document.documentElement.scrollTop = target;
+    }
+}
+
+function loadPageScrolls(count) {
+    const result = new Array(count).fill(0);
+    try {
+        const raw = localStorage.getItem(SCROLLS_STORAGE_KEY);
+        if (!raw) return result;
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return result;
+        for (let i = 0; i < count; i++) {
+            const v = Number(parsed[i]);
+            result[i] = Number.isFinite(v) && v > 0 ? Math.round(v) : 0;
+        }
+    } catch (_) { /* ignore */ }
+    return result;
+}
+
+function savePageScrolls() {
+    if (scrollSaveTimer) {
+        clearTimeout(scrollSaveTimer);
+        scrollSaveTimer = null;
+    }
+    try {
+        localStorage.setItem(SCROLLS_STORAGE_KEY, JSON.stringify(pageScrolls));
+    } catch (_) { /* немає місця */ }
+}
+
+function scheduleSavePageScrolls() {
+    if (scrollSaveTimer) clearTimeout(scrollSaveTimer);
+    scrollSaveTimer = setTimeout(savePageScrolls, 120);
+}
+
+function saveCurrentPageScroll() {
+    if (currentPageIndex !== null && pages[currentPageIndex]) {
+        pageScrolls[currentPageIndex] = getScrollY();
+        savePageScrolls();
+    }
+}
+
 /* ---------- Вкладки та сторінки ---------- */
 function syncTabMarquees() {
     const container = $('side-tabs');
@@ -1260,27 +1316,39 @@ function showEmptyState() {
     resetTimer();
     renderTabs();
     updateTimerVisibility();
+    scrollToY(0);
+    if (syncScrollHiding) syncScrollHiding();
 }
 
 function loadPage(index) {
     const page = pages[index];
     if (!page) { showEmptyState(); return; }
+    saveCurrentPageScroll();
     hideTooltip();
     currentPageIndex = index;
     const root = linkifyReferences(scaleDocUnits(sanitizeHtml(page.content)), currentLang);
     $('textcontent').replaceChildren(...root.childNodes);
     renderTabs();
     updateTimerVisibility();
+    scrollToY(pageScrolls[index] || 0);
+    if (syncScrollHiding) syncScrollHiding();
 }
 
 function deletePage(index) {
     const page = pages[index];
     if (!page || !confirm(t('deleteConfirm', page.title))) return;
     pages.splice(index, 1);
+    pageScrolls.splice(index, 1);
     if (!savePages()) alert(t('deleteSaveFail'));
+    savePageScrolls();
     if (pages.length === 0) showEmptyState();
-    else if (index === currentPageIndex) loadPage(Math.min(index, pages.length - 1));
-    else { if (index < currentPageIndex) currentPageIndex--; renderTabs(); }
+    else if (index === currentPageIndex) {
+        currentPageIndex = null;
+        loadPage(Math.min(index, pages.length - 1));
+    } else {
+        if (index < currentPageIndex) currentPageIndex--;
+        renderTabs();
+    }
 }
 
 /* ---------- Діалог додавання ---------- */
@@ -1297,13 +1365,17 @@ function closeAddDialog() { $('addDialog').style.display = 'none'; }
 function saveNewPage() {
     const clean = sanitizeHtml($('inputArea').innerHTML);
     if (!hasVisibleText(clean)) return; // порожній текст не зберігаємо
+    saveCurrentPageScroll();
     const title = $('pageTitle').value.trim().slice(0, 60) || t('defaultLesson', pages.length + 1);
     pages.push({ title, content: clean.innerHTML });
+    pageScrolls.push(0);
     if (!savePages()) {
         pages.pop();
+        pageScrolls.pop();
         alert(t('saveQuotaFail'));
         return;
     }
+    savePageScrolls();
     closeAddDialog();
     loadPage(pages.length - 1);
 }
@@ -1649,15 +1721,25 @@ function setupScrollHiding() {
         return false;
     };
 
-    const update = () => {
-        waiting = false;
-        const y = window.scrollY || document.documentElement.scrollTop || 0;
+    const applyScrollHiding = (y) => {
         if (!hidden && y > HIDE_AFTER) { hidden = true; document.body.classList.add('scrolled-down'); }
         else if (hidden && y <= SHOW_BELOW) {
             hidden = false;
             document.body.classList.remove('scrolled-down');
             setRevealed(false);
         }
+    };
+
+    syncScrollHiding = () => applyScrollHiding(getScrollY());
+
+    const update = () => {
+        waiting = false;
+        const y = getScrollY();
+        if (currentPageIndex !== null && pages[currentPageIndex]) {
+            pageScrolls[currentPageIndex] = y;
+            scheduleSavePageScrolls();
+        }
+        applyScrollHiding(y);
     };
     window.addEventListener('scroll', () => {
         if (!waiting) {
@@ -1898,6 +1980,7 @@ function init() {
     defaultContentHtml = $('textcontent').innerHTML;
     currentLang = loadLang();
     pages = loadPages();
+    pageScrolls = loadPageScrolls(pages.length);
 
     setupEventListeners($('textcontent'));
 
@@ -1941,7 +2024,11 @@ function init() {
         if (tab && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); loadPage(Number(tab.dataset.index)); }
     });
 
-    document.addEventListener('visibilitychange', updateTimerDisplay);
+    document.addEventListener('visibilitychange', () => {
+        updateTimerDisplay();
+        if (document.visibilityState === 'hidden') saveCurrentPageScroll();
+    });
+    window.addEventListener('pagehide', saveCurrentPageScroll);
     setupScrollHiding();
     setupFileImport();
     setupTimerProgress();

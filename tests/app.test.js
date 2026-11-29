@@ -19,6 +19,11 @@ async function makeApp(store, touch) {
     for (const k in (store || {})) dom.window.localStorage.setItem(k, store[k]);
     dom.window.fflate = require('fflate');
     dom.window.TextDecoder = require('util').TextDecoder; // у справжньому браузері він є
+    dom.window.scrollTo = (x, y) => {
+        const top = typeof x === 'object' && x !== null ? (x.top || 0) : (y || 0);
+        dom.window.scrollY = top;
+        dom.window.document.documentElement.scrollTop = top;
+    };
     dom.window.eval(script + '\nwindow.__bookLookup = bookLookup; window.__bibleBooks = BIBLE_BOOKS;');
     dom.window.eval(importScript);
     return dom.window;
@@ -657,6 +662,58 @@ test('приховані при прокрутці кнопки з\'являют
     // Коли курсор повертається на основний текст — знову ховається
     a.document.getElementById('textcontent').dispatchEvent(new a.MouseEvent('mousemove', { clientX: 400, clientY: 300, bubbles: true }));
     assert.ok(!a.document.body.classList.contains('edge-reveal'));
+});
+test('позиція прокрутки зберігається для кожної сторінки окремо при перемиканні та перезавантаженні', async () => {
+    const a = await makeApp({
+        bible_pages: JSON.stringify([
+            { title: 'Сторінка 1', content: '<p>Перший текст (Ів 3:16)</p>' },
+            { title: 'Сторінка 2', content: '<p>Другий текст (Пс 23:1)</p>' }
+        ])
+    });
+
+    // Прокручуємо Сторінку 1 до 480px і переходимо на Сторінку 2
+    a.window.scrollY = 480;
+    a.window.dispatchEvent(new a.Event('scroll'));
+    assert.ok(a.document.body.classList.contains('scrolled-down'));
+
+    const tabs = () => a.document.querySelectorAll('#side-tabs .side-tab');
+    tabs()[1].click();
+    assert.strictEqual(a.window.scrollY, 0, 'нова сторінка починається зверху');
+    assert.ok(!a.document.body.classList.contains('scrolled-down'), 'scrolled-down скидається на сторінці зверху');
+
+    // Прокручуємо Сторінку 2 до 150px
+    a.window.scrollY = 150;
+    a.window.dispatchEvent(new a.Event('scroll'));
+
+    // Повертаємось на Сторінку 1 — має повернутися до 480px
+    tabs()[0].click();
+    assert.strictEqual(a.window.scrollY, 480, 'Сторінка 1 відновлює 480px');
+    assert.ok(a.document.body.classList.contains('scrolled-down'));
+
+    // Переходимо знову на Сторінку 2 — має повернутися до 150px
+    tabs()[1].click();
+    assert.strictEqual(a.window.scrollY, 150, 'Сторінка 2 відновлює 150px');
+
+    // Додавання нової сторінки не псує прогрес попередньої, а сама нова відкривається з 0
+    a.document.getElementById('add-tab-btn').click();
+    a.document.getElementById('pageTitle').value = 'Сторінка 3';
+    a.document.getElementById('inputArea').innerHTML = '<p>Третій текст</p>';
+    a.document.getElementById('saveBtn').click();
+    assert.strictEqual(a.window.scrollY, 0, 'щойно додана сторінка відкривається з 0');
+    tabs()[1].click();
+    assert.strictEqual(a.window.scrollY, 150, 'Сторінка 2 зберегла 150px після додавання третьої');
+
+    // Видалення Сторінки 1 не псує позиції Сторінки 2 (150px)
+    a.confirm = () => true;
+    tabs()[0].querySelector('.delete-tab').click();
+    assert.strictEqual(a.window.scrollY, 150, 'після видалення першої вкладки Сторінка 2 лишається на 150px');
+
+    // Перезавантаження застосунку з тим самим localStorage відновлює збережений прогрес першої відкритої сторінки
+    const reloaded = await makeApp({
+        bible_pages: a.localStorage.getItem('bible_pages'),
+        bible_page_scrolls: a.localStorage.getItem('bible_page_scrolls')
+    });
+    assert.strictEqual(reloaded.window.scrollY, 150, 'після перезавантаження відновлюється збережена позиція');
 });
 
 (async () => {
