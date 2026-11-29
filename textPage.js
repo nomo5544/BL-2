@@ -1151,6 +1151,73 @@ function savePages() {
 }
 
 /* ---------- Вкладки та сторінки ---------- */
+function syncTabMarquees() {
+    const container = $('side-tabs');
+    if (!container) return;
+    container.querySelectorAll('.side-tab').forEach((tab) => {
+        const viewport = tab.querySelector('.tab-title-viewport');
+        const primary = tab.querySelector('.tab-title-primary');
+        if (!viewport || !primary) return;
+        const vw = viewport.clientWidth;
+        const pw = primary.scrollWidth;
+        const overflowing = vw > 0 && pw > vw;
+        tab.classList.toggle('is-overflowing', overflowing);
+        if (overflowing) {
+            const loop = Math.ceil(pw + 24);
+            tab.style.setProperty('--marquee-loop', loop + 'px');
+            tab.style.setProperty('--marquee-duration', Math.max(2.5, loop / 45).toFixed(2) + 's');
+        } else {
+            tab.style.removeProperty('--marquee-loop');
+            tab.style.removeProperty('--marquee-duration');
+        }
+    });
+}
+
+function syncSidebarWidth() {
+    const limitBtn = $('timer-limit-btn');
+    const addBtn = $('add-tab-btn');
+    let maxW = 128;
+    if (limitBtn && typeof limitBtn.getBoundingClientRect === 'function') {
+        const prevWidth = limitBtn.style.width;
+        const prevHidden = limitBtn.hidden;
+        const prevVis = limitBtn.style.visibility;
+        const prevText = limitBtn.textContent;
+        const formatted = formatMinutes(plannedMinutes());
+        limitBtn.style.visibility = 'hidden';
+        limitBtn.hidden = false;
+        limitBtn.style.width = 'max-content';
+        for (const lang of SUPPORTED_LANGS) {
+            const dict = I18N[lang];
+            if (!dict) continue;
+            limitBtn.textContent = dict.sessionPrefix + formatted;
+            const w = Math.ceil(limitBtn.getBoundingClientRect().width);
+            if (w > maxW) maxW = w;
+        }
+        limitBtn.textContent = prevText;
+        limitBtn.hidden = prevHidden;
+        limitBtn.style.visibility = prevVis;
+        limitBtn.style.width = prevWidth;
+    }
+    if (addBtn && typeof addBtn.getBoundingClientRect === 'function') {
+        const prevWidth = addBtn.style.width;
+        const prevText = addBtn.textContent;
+        addBtn.style.width = 'max-content';
+        for (const lang of SUPPORTED_LANGS) {
+            const dict = I18N[lang];
+            if (!dict) continue;
+            addBtn.textContent = dict.addBtn;
+            const w = Math.ceil(addBtn.getBoundingClientRect().width);
+            if (w > maxW) maxW = w;
+        }
+        addBtn.textContent = prevText;
+        addBtn.style.width = prevWidth;
+    }
+    if (document.documentElement) {
+        document.documentElement.style.setProperty('--sidebar-width', maxW + 'px');
+    }
+    syncTabMarquees();
+}
+
 function renderTabs() {
     const container = $('side-tabs');
     container.replaceChildren();
@@ -1164,13 +1231,26 @@ function renderTabs() {
         del.className = 'delete-tab';
         del.textContent = '✕';
         del.setAttribute('aria-label', t('deleteTabAria'));
-        tab.appendChild(del);
-        tab.appendChild(document.createTextNode(page.title));
+        const viewport = document.createElement('span');
+        viewport.className = 'tab-title-viewport';
+        const track = document.createElement('span');
+        track.className = 'tab-title-track';
+        const primary = document.createElement('span');
+        primary.className = 'tab-title-primary';
+        primary.textContent = page.title;
+        const dup = document.createElement('span');
+        dup.className = 'tab-title-dup';
+        dup.setAttribute('aria-hidden', 'true');
+        dup.textContent = page.title;
+        track.append(primary, dup);
+        viewport.appendChild(track);
+        tab.append(del, viewport);
         container.appendChild(tab);
     });
     const folder = document.querySelector('.folder-container');
     if (folder) folder.classList.toggle('empty-folder', pages.length === 0);
     updateLangSwitcher();
+    syncSidebarWidth();
 }
 
 function showEmptyState() {
@@ -1339,6 +1419,7 @@ function formatMinutes(m) {
 function refreshLimitLabel() {
     const btn = $('timer-limit-btn');
     if (btn) btn.textContent = t('sessionPrefix') + formatMinutes(plannedMinutes());
+    syncSidebarWidth();
 }
 
 // Зберігає тривалість смуги (у хвилинах). Повертає false, якщо значення некоректне.
@@ -1521,21 +1602,93 @@ function updateTimerVisibility() {
     if (hide) closeLimitEditor();
 }
 
-/* ---------- Закладки й кнопка «+» ховаються під час прокрутки вниз ---------- */
+/* ---------- Закладки й кнопка «+» ховаються під час прокрутки вниз і з'являються при підведенні курсора до лівого краю ---------- */
 function setupScrollHiding() {
     const HIDE_AFTER = 12; // px: скільки прокрутити, щоб сховати
     const SHOW_BELOW = 4;  // px: показуємо лише коли сторінка майже на самому початку
+    const EDGE_REVEAL_X = 12; // px від лівого краю (від 5px до краю з невеликим запасом для зручності)
     let hidden = false;
+    let revealed = false;
     let waiting = false;
+
+    const setRevealed = (next) => {
+        if (revealed === next) return;
+        revealed = next;
+        document.body.classList.toggle('edge-reveal', next);
+        if (next) syncTabMarquees();
+    };
+
+    const getTimerZoneRange = () => {
+        let top = 0;
+        let bottom = 130;
+        const limitBtn = $('timer-limit-btn');
+        const timerBox = $('pwa-timer');
+        if (limitBtn && !limitBtn.hidden && typeof limitBtn.getBoundingClientRect === 'function') {
+            const r = limitBtn.getBoundingClientRect();
+            if (r.height > 0) top = Math.min(top, Math.max(0, r.top - 10));
+        }
+        if (timerBox && !timerBox.hidden && typeof timerBox.getBoundingClientRect === 'function') {
+            const r = timerBox.getBoundingClientRect();
+            if (r.height > 0) bottom = Math.max(bottom, r.bottom + 8);
+        }
+        return { top, bottom };
+    };
+
+    const isInsideSidebarControls = (x, y, target) => {
+        if (target && target.closest && target.closest('#pwa-timer, #add-tab-btn, #side-tabs, #timer-limit-btn, #timer-limit-pop')) {
+            return true;
+        }
+        for (const id of ['timer-limit-btn', 'pwa-timer', 'add-tab-btn', 'side-tabs', 'timer-limit-pop']) {
+            const el = $(id);
+            if (!el || el.hidden || typeof el.getBoundingClientRect !== 'function') continue;
+            const r = el.getBoundingClientRect();
+            if (r.width > 0 && r.height > 0 && x >= 0 && x <= r.right + 12 && y >= r.top - 6 && y <= r.bottom + 6) {
+                return true;
+            }
+        }
+        return false;
+    };
+
     const update = () => {
         waiting = false;
         const y = window.scrollY || document.documentElement.scrollTop || 0;
         if (!hidden && y > HIDE_AFTER) { hidden = true; document.body.classList.add('scrolled-down'); }
-        else if (hidden && y <= SHOW_BELOW) { hidden = false; document.body.classList.remove('scrolled-down'); }
+        else if (hidden && y <= SHOW_BELOW) {
+            hidden = false;
+            document.body.classList.remove('scrolled-down');
+            setRevealed(false);
+        }
     };
     window.addEventListener('scroll', () => {
-        if (!waiting) { waiting = true; requestAnimationFrame(update); }
+        if (!waiting) {
+            waiting = true;
+            if (typeof requestAnimationFrame === 'function') requestAnimationFrame(update);
+            else update();
+        }
     }, { passive: true });
+    document.addEventListener('mousemove', (e) => {
+        if (!hidden) return;
+        const x = e.clientX;
+        const y = e.clientY;
+        const zone = getTimerZoneRange();
+        const inEdgeTimerZone = x >= 0 && x <= EDGE_REVEAL_X && y >= zone.top && y <= zone.bottom;
+        const pop = $('timer-limit-pop');
+        const popOpen = pop && !pop.hidden;
+        if (revealed) {
+            if (!inEdgeTimerZone && !popOpen && !isInsideSidebarControls(x, y, e.target)) {
+                setRevealed(false);
+            }
+        } else if (inEdgeTimerZone) {
+            setRevealed(true);
+        }
+    }, { passive: true });
+    document.addEventListener('mouseleave', () => {
+        const pop = $('timer-limit-pop');
+        if (revealed && (!pop || pop.hidden)) setRevealed(false);
+    });
+    window.addEventListener('resize', () => {
+        syncSidebarWidth();
+    });
     update();
 }
 
@@ -1735,6 +1888,8 @@ function applyLanguage(lang, opts) {
     }
     if ($('side-tabs') && pages.length) {
         renderTabs();
+    } else {
+        syncSidebarWidth();
     }
 }
 
@@ -1802,6 +1957,10 @@ function init() {
     if (isStandaloneMode() && navigator.storage && navigator.storage.persist) {
         navigator.storage.persist().catch(() => {});
     }
+    if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(syncSidebarWidth).catch(() => {});
+    }
+    window.addEventListener('load', syncSidebarWidth);
     displayVersion();
 }
 

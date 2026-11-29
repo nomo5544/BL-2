@@ -612,6 +612,52 @@ test('кнопка встановлення PWA реагує на beforeinstallp
     standalone.dispatchEvent(new standalone.Event('beforeinstallprompt', { cancelable: true }));
     assert.strictEqual(standalone.document.getElementById('install-app-btn').hidden, true);
 });
+test('горизонтальні вкладки з padding 4px, running-line при наведенні та однакова ширина з таймером і кнопками', async () => {
+    const css = fs.readFileSync(path.join(root, 'style.css'), 'utf8');
+    const tabRule = /\.side-tab\s*\{([^}]*)\}/.exec(css)[1];
+    assert.ok(/writing-mode:\s*horizontal-tb/.test(tabRule), 'вкладка має бути горизонтальною');
+    assert.ok(/transform:\s*none/.test(tabRule), 'вкладка не повинна бути перевернутою');
+    assert.ok(/padding:\s*4px\b/.test(tabRule), 'вкладка повинна мати padding 4px');
+    assert.ok(/width:\s*var\(--sidebar-width\)/.test(tabRule));
+
+    for (const sel of [/(?:^|\n)\.tabs-container\s*\{([^}]*)\}/, /(?:^|\n)\.add-tab-btn\s*\{([^}]*)\}/, /(?:^|\n)\.timer-container\s*\{([^}]*)\}/, /(?:^|\n)\.timer-limit-btn\s*\{([^}]*)\}/, /(?:^|\n)\.side-tab\.active\s*\{([^}]*)\}/]) {
+        const block = sel.exec(css);
+        assert.ok(block && /width:\s*var\(--sidebar-width\)/.test(block[1]), 'ширина має бути var(--sidebar-width): ' + sel);
+    }
+    assert.ok(/\.tab-title-viewport\s*\{[^}]*overflow:\s*hidden/.test(css));
+    assert.ok(/@keyframes\s+tab-marquee/.test(css));
+    assert.ok(/\.side-tab\.is-overflowing:hover\s+\.tab-title-track/.test(css));
+
+    const a = await makeApp({ bible_pages: JSON.stringify([{ title: 'Дуже довга назва документа для тесту', content: '<p>a</p>' }]) });
+    const tab = a.document.querySelector('#side-tabs .side-tab');
+    assert.ok(tab && tab.querySelector('.tab-title-viewport'));
+    assert.strictEqual(tab.querySelector('.tab-title-primary').textContent, 'Дуже довга назва документа для тесту');
+    assert.strictEqual(tab.querySelector('.tab-title-dup').textContent, 'Дуже довга назва документа для тесту');
+});
+test('приховані при прокрутці кнопки з\'являються при наведенні на лівий край в області таймера', async () => {
+    const a = await makeApp({ bible_pages: JSON.stringify([{ title: 'Сторінка 1', content: '<p>Ів 3:16</p>' }]) });
+    a.window.scrollY = 200;
+    a.window.dispatchEvent(new a.Event('scroll'));
+    assert.ok(a.document.body.classList.contains('scrolled-down'), 'після прокрутки ховаються');
+    assert.ok(!a.document.body.classList.contains('edge-reveal'));
+
+    // Поза областю таймера (наприклад, y = 260) не розкривається
+    a.document.dispatchEvent(new a.MouseEvent('mousemove', { clientX: 5, clientY: 260, bubbles: true }));
+    assert.ok(!a.document.body.classList.contains('edge-reveal'));
+
+    // На лівому краї (5px) в області таймера розкривається
+    a.document.dispatchEvent(new a.MouseEvent('mousemove', { clientX: 5, clientY: 60, bubbles: true }));
+    assert.ok(a.document.body.classList.contains('edge-reveal'));
+
+    // Поки курсор на кнопках або в таймері, залишається відкритим
+    const timer = a.document.getElementById('pwa-timer');
+    timer.dispatchEvent(new a.MouseEvent('mousemove', { clientX: 60, clientY: 60, bubbles: true }));
+    assert.ok(a.document.body.classList.contains('edge-reveal'));
+
+    // Коли курсор повертається на основний текст — знову ховається
+    a.document.getElementById('textcontent').dispatchEvent(new a.MouseEvent('mousemove', { clientX: 400, clientY: 300, bubbles: true }));
+    assert.ok(!a.document.body.classList.contains('edge-reveal'));
+});
 
 (async () => {
     w = await makeApp();

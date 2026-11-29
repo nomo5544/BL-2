@@ -12,35 +12,39 @@ body {
     position: relative;
 }
 
+:root {
+    --sidebar-width: 128px;
+}
+
 .tabs-container {
     position: fixed;
-    left: 0;
-    top: 160px;
+    left: 5px;
+    top: 164px;
     display: flex;
     flex-direction: column;
     gap: 8px;
     z-index: 100; /* Піднімаємо вище за все */
-    width: 50px;
+    width: var(--sidebar-width);
     pointer-events: auto; /* Дозволяємо кліки */
 }
 
 /* Додайте це на початку, щоб ширина завжди рахувалася однаково */
-.side-tab, .add-tab-btn {
-    box-sizing: border-box; 
+.side-tab, .add-tab-btn, .timer-container, .timer-limit-btn {
+    box-sizing: border-box;
 }
 
 /* 4. Кнопка "+" */
 .add-tab-btn {
     position: fixed;
-    top: 118px;
+    top: 122px;
     left: 5px;
     z-index: 3000;
     background: #fff;
     border: 1px solid #8b4513;
     padding: 4px 5px;
-    border-radius: 6px 6px 6px 6px;
+    border-radius: 6px;
     box-shadow: 0 4px 10px rgba(0,0,0,0.1);
-    width: 100px; /* Трохи розширено для горизонтальних кнопок */        
+    width: var(--sidebar-width);
     text-align: center;
     box-sizing: border-box;
     cursor: pointer;
@@ -48,50 +52,85 @@ body {
     display: flex;
     justify-content: center;
     align-items: center;
-    margin-bottom: 0px; /* Фіксований відступ від кнопки до першої закладки */
-    flex-shrink: 0;      /* Забороняємо кнопці стискатися */
+    margin-bottom: 0px;
+    flex-shrink: 0;
 }
 
 .side-tab {
     position: relative;
     background: #F7E7CE;
-    width: 30px;   /* ШИРИНА закладки (відкрита 50px) */
-    padding: 15px 5px 15px 5px;
-    writing-mode: vertical-rl;
-    text-orientation: mixed;
-    transform: rotate(180deg);
-    border-radius: 8px 0 0 8px;
+    width: var(--sidebar-width);
+    padding: 4px;
+    writing-mode: horizontal-tb;
+    text-orientation: initial;
+    transform: none;
+    border-radius: 6px;
     cursor: pointer;
     border: 1px solid #8b4513;
-    border-right: none;
+    font-size: 14px;
+    line-height: 1.3;
     font-weight: normal !important;
     color: #5d2e0a;
-    transition: all 0.2s ease;
+    transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .side-tab.active {
     background: #fff;
-    width: 40px;
+    width: var(--sidebar-width);
     color: #000;
-    margin-right: -15px;
-    padding-left: 15px; 
-    border-right: none;
-    box-shadow: -4px 4px 10px rgba(0,0,0,0.1);
+    box-shadow: 0 3px 8px rgba(0,0,0,0.14);
     z-index: 11;
 }
 
-/* --- Хрестик видалення (Винесений за межі) --- */
+.tab-title-viewport {
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.tab-title-track {
+    display: inline-block;
+    white-space: nowrap;
+    transform: translateX(0);
+    will-change: transform;
+}
+
+.tab-title-primary,
+.tab-title-dup {
+    display: inline-block;
+    white-space: nowrap;
+}
+
+.tab-title-dup {
+    display: none;
+    margin-left: 24px;
+}
+
+.side-tab.is-overflowing:hover .tab-title-dup,
+.side-tab.is-overflowing:focus-visible .tab-title-dup {
+    display: inline-block;
+}
+
+.side-tab.is-overflowing:hover .tab-title-track,
+.side-tab.is-overflowing:focus-visible .tab-title-track {
+    animation: tab-marquee var(--marquee-duration, 4s) linear 0.15s infinite;
+}
+
+/* --- Хрестик видалення (Винесений за правий край) --- */
 .delete-tab {
     position: absolute;
-    top: 50%; /* Центруємо по висоті закладинки */
-    left: -20px; /* Виносимо за межі (ліворуч у коді, що стає праворуч після rotate) */
-    transform: translateY(-50%) rotate(180deg); /* Корекція положення: піднімаємо на половину власної висоти */
-    font-size: 20px;
+    top: 50%;
+    right: -20px;
+    width: 22px;
+    text-align: center;
+    transform: translateY(-50%);
+    font-size: 16px;
+    line-height: 1;
     font-weight: bold;
     color: #e74c3c;
     opacity: 0;
     transition: opacity 0.2s ease;
-    writing-mode: horizontal-tb;
     cursor: pointer;
     z-index: 100;
 }
@@ -106,14 +145,16 @@ body {
     background: white;
     flex: 1;
     margin-left: 0;
-    /* Поля: зліва залишено місце під закладки, праворуч менше. На широких екранах поля
-       ростуть пропорційно (6% ширини), як в Google Docs; щоб зменшити їх ще — зменште 6vw */
-    padding: 50px max(32px, 8vw) 50px max(72px, 14vw);
+    padding: 50px max(32px, 8vw) 50px max(calc(var(--sidebar-width) + 28px), 14vw);
     box-shadow: -5px 0 15px rgba(0,0,0,0.1);
     min-height: 100vh;
     box-sizing: border-box;
     z-index: 1;
     min-width: 0; /* дозволяє стискати сторінку, коли в тексті є широка таблиця */
+}
+
+.folder-container.empty-folder .paper-page {
+    padding: 50px max(32px, 8vw);
 }
 
 /* --- ОСНОВНИЙ ТЕКСТ (Форматування) --- */
@@ -281,7 +322,7 @@ body {
     padding: 4px;
     border-radius: 8px;
     box-shadow: 0 4px 10px rgba(0,0,0,0.1);
-    width: 100px;
+    width: var(--sidebar-width);
     box-sizing: border-box;
 }
 
@@ -291,13 +332,14 @@ body {
     line-height: 1.2;
     text-align: center;
     margin-bottom: 4px;
+    font-variant-numeric: tabular-nums;
 }
 
 .timer-controls {
     display: flex;
     gap: 4px;
     height: 24px;
-    width: 92px; /* 100 - 8 (padding) */
+    width: 100%;
 }
 
 .timer-btn {
@@ -318,11 +360,11 @@ body {
 
 /* Використовуємо твій ID з JS */
 #timer-toggle {
-    width: 62px !important;
-    min-width: 60px !important;
-    max-width: 62px !important;
-    flex: none !important;
-    
+    flex: 1 1 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+
     height: 24px;
     font-size: 14px;
     text-transform: uppercase;
@@ -340,9 +382,9 @@ body {
 
 /* Кнопка Reset — теж фіксуємо */
 .timer-btn.reset {
-    width: 24px !important;
-    min-width: 24px !important;
-    max-width: 24px !important;
+    width: 26px !important;
+    min-width: 26px !important;
+    max-width: 26px !important;
     flex: none !important;
     height: 24px;
     border-radius: 4px;
@@ -360,6 +402,12 @@ body {
 .timer-btn:hover {
     transform: none;
 }
+.modal-buttons .save-btn,
+.modal-buttons .cancel-btn {
+    flex: 1 1 0;
+    min-width: 120px;
+    text-align: center;
+}
 .save-btn { 
     background: #008001; /* Колір кнопки */
     padding: 10px 20px; 
@@ -373,7 +421,7 @@ body {
     background: #ffffff; /* Колір кнопки */
     padding: 10px 20px; 
     border-radius: 5px; 
-    border: 1px solid #8b4513;
+    border: 1px solid #8b4513; 
     font-size: 19px; 
     cursor: pointer; 
 }
@@ -471,12 +519,15 @@ body {
 /* Вузькі екрани (телефон) */
 @media (max-width: 600px) {
     .paper-page {
-        padding: 90px 10px 30px 48px; /* зверху місце для таймера, зліва для закладок */
+        padding: 90px 10px 30px calc(var(--sidebar-width) + 16px); /* зверху місце для таймера, зліва для закладок */
     }
     #textcontent {
         font-size: 20.5px;   /* 22.5 / 14.667 = 1.534;  22.5 / 16 = 1.406 */
         --k-pt: 1.534;
         --k-px: 1.406;
+    }
+    .folder-container.empty-folder .paper-page {
+        padding: 24px 14px 30px;
     }
     .modal {
         padding-top: 16px;
@@ -495,13 +546,13 @@ body {
     }
 }
 
-/* Закладки й кнопка «+» зникають при прокручуванні вниз і з'являються на самому початку сторінки */
+/* Закладки й кнопка «+» зникають при прокручуванні вниз і з'являються на самому початку сторінки або при підведенні курсора до лівого краю в області таймера */
 .tabs-container, .add-tab-btn, .timer-container {
     transition: transform 0.25s ease, opacity 0.25s ease, visibility 0s linear 0s;
 }
-body.scrolled-down .tabs-container,
-body.scrolled-down .add-tab-btn, 
-body.scrolled-down .timer-container {
+body.scrolled-down:not(.edge-reveal) .tabs-container,
+body.scrolled-down:not(.edge-reveal) .add-tab-btn,
+body.scrolled-down:not(.edge-reveal) .timer-container {
     transform: translateX(-110%);
     opacity: 0;
     visibility: hidden;
@@ -610,8 +661,7 @@ body.scrolled-down .timer-container {
     position: fixed;
     top: 14px;
     left: 5px;
-    min-width: 100px;
-    width: auto;
+    width: var(--sidebar-width);
     z-index: 3000;
     height: 26px;
     padding: 0 4px;
@@ -624,6 +674,7 @@ body.scrolled-down .timer-container {
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
     cursor: pointer;
     white-space: nowrap;
+    text-align: center;
     transition: background-color 0.35s ease;
 }
 .timer-limit-btn:active {
@@ -637,7 +688,7 @@ body.scrolled-down .timer-container {
 .timer-limit-pop {
     position: fixed;
     top: 14px;
-    left: 112px;
+    left: calc(var(--sidebar-width) + 12px);
     z-index: 3500;
     width: min(148px, calc(100vw - 40px));
     box-sizing: border-box;
@@ -732,6 +783,7 @@ body.scrolled-down .timer-container {
     top: 14px;
     right: 5px;
     z-index: 2900;
+    width: var(--sidebar-width);
     min-width: 100px;
     height: 26px;
     padding: 2px;
@@ -742,6 +794,8 @@ body.scrolled-down .timer-container {
 }
 
 .lang-btn {
+    flex: 1 1 0;
+    text-align: center;
     border: 1px solid transparent;
     background: transparent;
     color: #5d2e0a;
@@ -792,3 +846,7 @@ body.scrolled-down .timer-container {
     }
 }
 
+@keyframes tab-marquee {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(calc(-1 * var(--marquee-loop, 0px))); }
+}
