@@ -1632,6 +1632,8 @@ function updateTimerDisplay() {
     const ss = String(total % 60).padStart(2, '0');
     const el = $('timer-display');
     if (el) el.textContent = `${mm}:${ss}`;
+    const limitBtn = $('timer-limit-btn');
+    if (limitBtn) limitBtn.classList.toggle('active', timer.running || timer.base > 0);
     updateProgress(ms);
 }
 

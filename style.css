@@ -58,7 +58,7 @@ body {
 
 .side-tab {
     position: relative;
-    background: #F7E7CE;
+    background: #fff;
     width: var(--sidebar-width);
     padding: 4px;
     writing-mode: horizontal-tb;
@@ -75,9 +75,10 @@ body {
 }
 
 .side-tab.active {
-    background: #fff;
+    background: #F7E7CE;
     width: var(--sidebar-width);
-    color: #000;
+    color: #3b1c04;
+    border-color: #8b4513;
     box-shadow: 0 3px 8px rgba(0,0,0,0.14);
     z-index: 11;
 }
@@ -570,21 +571,24 @@ body.scrolled-down:not(.edge-reveal) .timer-container {
     cursor: pointer; /* клік по цифрах — змінити тривалість смуги прогресу */
 }
 
-/* Колір кнопок при натисканні. Щоб змінити затемнення, змініть #d9d3c8 тут і в трьох правилах нижче */
+/* Колір кнопок при натисканні й активному стані — як у кнопки активної мови (#F7E7CE) */
 .timer-btn,
 #timer-toggle {
-    transition: background-color 0.35s ease; /* повернення до свого кольору */
+    transition: background-color 0.35s ease, color 0.35s ease; /* повернення до свого кольору */
 }
-/* Скидання: коротко темнішає і плавно повертається */
+/* Скидання: коротко зафарбовується і плавно повертається */
 .timer-btn:active,
 .timer-btn.pressed {
-    background-color: #d9d3c8;
+    background-color: #F7E7CE;
+    color: #3b1c04;
     transition-duration: 0.08s;
 }
-/* Старт/стоп: поки відлік іде (кнопка показує STOP), залишається темною — до зупинки чи скидання */
+/* Старт/стоп: поки відлік іде (кнопка показує STOP), залишається зафарбованою — до зупинки чи скидання */
 #timer-toggle.stop,
 #timer-toggle:active {
-    background-color: #d9d3c8;
+    background-color: #F7E7CE;
+    color: #3b1c04;
+    border-color: #8b4513;
     transition-duration: 0.08s;
 }
 
@@ -675,10 +679,15 @@ body.scrolled-down:not(.edge-reveal) .timer-container {
     cursor: pointer;
     white-space: nowrap;
     text-align: center;
-    transition: background-color 0.35s ease;
+    transition: background-color 0.35s ease, color 0.35s ease;
+}
+.timer-limit-btn.active,
+.timer-limit-btn:active {
+    background-color: #F7E7CE;
+    color: #3b1c04;
+    border-color: #8b4513;
 }
 .timer-limit-btn:active {
-    background-color: #d9d3c8;
     transition-duration: 0.08s;
 }
 .timer-limit-btn[hidden] {
@@ -753,7 +762,8 @@ body.scrolled-down:not(.edge-reveal) .timer-container {
     cursor: pointer;
 }
 .timer-limit-preset:active {
-    background-color: #d9d3c8;
+    background-color: #F7E7CE;
+    color: #3b1c04;
 }
 
 /* ===== Перемикач мови (перший екран + компактний режим при читанні) ===== */

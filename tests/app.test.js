@@ -715,6 +715,44 @@ test('позиція прокрутки зберігається для кожн
     });
     assert.strictEqual(reloaded.window.scrollY, 150, 'після перезавантаження відновлюється збережена позиція');
 });
+test('інверсія кольорів вкладок, зафарбування кнопки ліміту при старті та єдиний колір як у активної мови', async () => {
+    const css = fs.readFileSync(path.join(root, 'style.css'), 'utf8');
+    const langActive = /\.lang-btn\.active\s*\{([^}]*)\}/.exec(css)[1];
+    assert.ok(/background:\s*#F7E7CE/i.test(langActive));
+
+    const sideTab = /(?:^|\n)\.side-tab\s*\{([^}]*)\}/.exec(css)[1];
+    assert.ok(/background:\s*#fff/i.test(sideTab), 'неактивні вкладки мають бути білими');
+
+    const sideTabActive = /(?:^|\n)\.side-tab\.active\s*\{([^}]*)\}/.exec(css)[1];
+    assert.ok(/background:\s*#F7E7CE/i.test(sideTabActive), 'активна вкладка кольору активної мови');
+    assert.ok(/color:\s*#3b1c04/i.test(sideTabActive));
+
+    const stopRule = /#timer-toggle\.stop,\s*#timer-toggle:active\s*\{([^}]*)\}/.exec(css)[1];
+    assert.ok(/background-color:\s*#F7E7CE/i.test(stopRule), 'кнопка старт/стоп кольору активної мови');
+    assert.ok(/color:\s*#3b1c04/i.test(stopRule));
+
+    const limitActive = /\.timer-limit-btn\.active,\s*\.timer-limit-btn:active\s*\{([^}]*)\}/.exec(css)[1];
+    assert.ok(/background-color:\s*#F7E7CE/i.test(limitActive), 'активна кнопка ліміту кольору активної мови');
+    assert.ok(/color:\s*#3b1c04/i.test(limitActive));
+
+    const a = await makeApp({ bible_pages: JSON.stringify([{ title: 'A', content: '<p>x</p>' }]) });
+    const limitBtn = a.document.getElementById('timer-limit-btn');
+    const toggleBtn = a.document.getElementById('timer-toggle');
+    let now = 1000000;
+    a.Date.now = () => now;
+
+    assert.ok(!limitBtn.classList.contains('active'), 'до старту кнопка ліміту не зафарбована');
+    toggleBtn.click();
+    assert.ok(limitBtn.classList.contains('active'), 'після старту кнопка ліміту зафарбована');
+    assert.ok(toggleBtn.classList.contains('stop'));
+
+    now += 5000;
+    toggleBtn.click();
+    assert.ok(limitBtn.classList.contains('active'), 'після паузи відлік уже почато, кнопка лишається зафарбованою');
+
+    a.document.getElementById('resetTimerBtn').click();
+    assert.ok(!limitBtn.classList.contains('active'), 'після скидання кнопка ліміту знову біла');
+});
 
 (async () => {
     w = await makeApp();
