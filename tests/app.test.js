@@ -242,12 +242,30 @@ test('Діалог: кнопка «Завантажити» перша в ряд
     const header = w.document.querySelector('#addDialog .modal-header-container');
     assert.ok(btn && w.document.getElementById('fileInput').hidden);
     assert.strictEqual(btn.textContent, 'Завантажити');
-    assert.ok(/\.docx/.test(btn.title) && /\.pdf/.test(btn.title) && /\.txt/.test(btn.title), 'при наведенні показуються розширення');
+    assert.ok(/Word/.test(btn.title) && /PDF/.test(btn.title) && /TXT/.test(btn.title), 'при наведенні показуються формати');
     assert.ok(/docx/.test(w.document.getElementById('fileInput').accept) && /pdf/.test(w.document.getElementById('fileInput').accept));
     assert.strictEqual(header.firstElementChild, btn, 'кнопка «Завантажити» перша в рядку');
     assert.strictEqual(btn.nextElementSibling, w.document.getElementById('pageTitle'), 'далі поле назви');
     assert.strictEqual(btn.nextElementSibling.nextElementSibling, w.document.querySelector('#addDialog .modal-buttons'), 'далі кнопки Зберегти та Скасувати');
     assert.strictEqual(w.document.getElementById('fileStatus').hidden, true, 'підказка під рядком прихована до завантаження');
+    const css = fs.readFileSync(path.join(root, 'style.css'), 'utf8');
+    const headerCss = /\.modal-header-container\s*\{([^}]*)\}/.exec(css)[1];
+    assert.strictEqual(/gap:\s*(\d+)px/.exec(headerCss)[1], '10', 'відстань у рядку заголовка 10px');
+    const buttonsCss = /\.modal-buttons\s*\{([^}]*)\}/.exec(css)[1];
+    assert.strictEqual(/gap:\s*(\d+)px/.exec(buttonsCss)[1], '10', 'відстань між кнопками 10px');
+    const titleCss = /#pageTitle\s*\{([^}]*)\}/.exec(css)[1];
+    const titleH = /height:\s*(\d+)px/.exec(titleCss)[1];
+    for (const cls of ['file-import-btn', 'save-btn', 'cancel-btn']) {
+        const rule = new RegExp(`(?:^|\\n)\\.${cls}\\s*\\{([^}]*)\\}`).exec(css)[1];
+        assert.strictEqual(/border-radius:\s*(\d+)px/.exec(rule)[1], '8', `${cls} має радіус 8px`);
+        assert.strictEqual(/height:\s*(\d+)px/.exec(rule)[1], titleH, `${cls} має таку ж висоту, як поле назви`);
+        assert.ok(/padding:\s*7px\s+13px/.test(rule), `${cls} має відступи 7px 13px`);
+        assert.ok(/font-family:\s*inherit/.test(rule), `${cls} наслідує шрифт як кнопка завантаження`);
+        assert.ok(/font-size:\s*19px/.test(rule), `${cls} має однаковий розмір шрифту 19px`);
+    }
+    const importRule = /(?:^|\n)\.file-import-btn\s*\{([^}]*)\}/.exec(css)[1];
+    assert.ok(/(?:^|[;\s])width:\s*\d+px/.test(importRule), 'кнопка завантаження має фіксовану ширину');
+    assert.ok(/flex:\s*0\s+0\s+auto/.test(importRule), 'кнопка завантаження не розтягується у flex');
 });
 test('Смуга прогресу: прихована без сторінок, видима з відкритою сторінкою', async () => {
     const a = await makeApp();

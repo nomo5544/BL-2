@@ -242,15 +242,19 @@ body {
 /* Вирівнювання заголовка та кнопок в один ряд */
 .modal-header-container {
     display: flex;
-    align-items: center;
-    gap: 15px;
+    align-items: stretch;
+    gap: 10px;
     margin-bottom: 15px;
+    flex-shrink: 0;          /* Забороняємо заголовку стискатися */
 }
 
 #pageTitle {
     flex: 1; /* Займає всю ширину */
     min-width: 0;
+    height: 44px;
+    box-sizing: border-box;
     padding: 10px;
+    font-family: inherit;
     font-size: 18px;
     border: 1px solid #0000FF;
     border-radius: 8px;
@@ -258,6 +262,7 @@ body {
 
 .modal-buttons {
     display: flex;
+    align-items: stretch;
     gap: 10px;
     white-space: nowrap;
 }
@@ -273,15 +278,6 @@ body {
     background: #fff;
     overflow-y: auto;        /* ВЛАСНА ПРОКРУТКА: заголовок стоїть, текст крутиться */
     outline: none;
-}
-
-/* Рядок заголовка та кнопок (залишається нерухомим) */
-.modal-header-container {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-    margin-bottom: 15px;
-    flex-shrink: 0;          /* Забороняємо заголовку стискатися */
 }
 /* Стиль посилань як у розширенні */
 .bible-link {
@@ -425,20 +421,37 @@ body {
     min-width: 120px;
     text-align: center;
 }
+.modal-header-container .modal-buttons .save-btn,
+.modal-header-container .modal-buttons .cancel-btn {
+    flex: 0 0 auto;
+    min-width: 0;
+}
 .save-btn { 
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 44px;
+    box-sizing: border-box;
     background: #008001; /* Колір кнопки */
-    padding: 10px 20px; 
-    border-radius: 5px; 
+    padding: 7px 13px; 
+    border-radius: 8px; 
     border: 1px solid #8b4513; 
+    font-family: inherit;
     font-size: 19px; 
     color: white;
     cursor: pointer; 
 }
 .cancel-btn { 
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 44px;
+    box-sizing: border-box;
     background: #ffffff; /* Колір кнопки */
-    padding: 10px 20px; 
-    border-radius: 5px; 
+    padding: 7px 13px; 
+    border-radius: 8px; 
     border: 1px solid #8b4513; 
+    font-family: inherit;
     font-size: 19px; 
     cursor: pointer; 
 }
@@ -674,15 +687,21 @@ body.scrolled-down:not(.edge-reveal) .timer-container {
 
 /* ===== Завантаження файлу в діалозі додавання тексту ===== */
 .file-import-btn {
-    padding: 10px 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 144px;
+    height: 44px;
+    flex: 0 0 auto;
+    box-sizing: border-box;
+    padding: 7px 13px;
     font-size: 19px;
     font-family: inherit;
     background: #fff;
     border: 1px solid #8b4513;
-    border-radius: 5px;
+    border-radius: 8px;
     cursor: pointer;
     white-space: nowrap;
-    flex-shrink: 0;
 }
 .file-import-btn:active {
     background: #F7E7CE;
