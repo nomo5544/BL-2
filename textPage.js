@@ -49,7 +49,14 @@ const I18N = {
         installBtn: 'Встановити додаток',
         iosInstallTitle: 'Встановлення на iPhone / iPad',
         iosInstallSteps: '1. Натисніть кнопку «Поділитися» у панелі Safari.\n2. Прокрутіть вниз і виберіть «На початковий екран».',
-        iosInstallClose: 'Закрити'
+        iosInstallClose: 'Закрити',
+        emptyAddBtn: 'Додати текст',
+        toNotesBtn: 'До конспекту',
+        menuBtn: 'Меню',
+        aboutBtn: 'Про програму',
+        aboutTitle: 'Про програму',
+        aboutUpdateBtn: 'Оновити версію',
+        aboutDescription: 'BibleLink — це зручний інструмент для читання текстів і проповідей із біблійними посиланнями. Програма автоматично розпізнає посилання на Біблію, показує текст віршів при наведенні курсора, дозволяє завантажувати файли (Word, PDF, TXT) та відстежувати час виступу за допомогою зворотного таймера.'
     },
     en: {
         langLabel: 'Language',
@@ -89,7 +96,14 @@ const I18N = {
         installBtn: 'Install app',
         iosInstallTitle: 'Install on iPhone / iPad',
         iosInstallSteps: '1. Tap the Share button in Safari.\n2. Scroll down and tap "Add to Home Screen".',
-        iosInstallClose: 'Close'
+        iosInstallClose: 'Close',
+        emptyAddBtn: 'Add text',
+        toNotesBtn: 'To notes',
+        menuBtn: 'Menu',
+        aboutBtn: 'About',
+        aboutTitle: 'About',
+        aboutUpdateBtn: 'Update version',
+        aboutDescription: 'BibleLink is a convenient tool for reading texts and sermons with Bible references. The app automatically detects scripture references, displays verse text on hover, supports importing files (Word, PDF, TXT), and tracks speaking time with a countdown timer.'
     },
     ru: {
         langLabel: 'Выбор языка',
@@ -129,7 +143,14 @@ const I18N = {
         installBtn: 'Установить приложение',
         iosInstallTitle: 'Установка на iPhone / iPad',
         iosInstallSteps: '1. Нажмите кнопку «Поделиться» в панели Safari.\n2. Прокрутите вниз и выберите «На экран „Домой“».',
-        iosInstallClose: 'Закрыть'
+        iosInstallClose: 'Закрыть',
+        emptyAddBtn: 'Добавить текст',
+        toNotesBtn: 'К конспекту',
+        menuBtn: 'Меню',
+        aboutBtn: 'О программе',
+        aboutTitle: 'О программе',
+        aboutUpdateBtn: 'Обновить версию',
+        aboutDescription: 'BibleLink — это удобный инструмент для чтения текстов и проповедей с библейскими ссылками. Программа автоматически распознаёт ссылки на Библию, показывает текст стихов при наведении курсора, позволяет загружать файлы (Word, PDF, TXT) и отслеживать время выступления с помощью обратного таймера.'
     },
     es: {
         langLabel: 'Idioma',
@@ -169,7 +190,14 @@ const I18N = {
         installBtn: 'Instalar aplicación',
         iosInstallTitle: 'Instalar en iPhone / iPad',
         iosInstallSteps: '1. Pulse el botón Compartir en la barra de Safari.\n2. Deslice hacia abajo y seleccione «Añadir a pantalla de inicio».',
-        iosInstallClose: 'Cerrar'
+        iosInstallClose: 'Cerrar',
+        emptyAddBtn: 'Añadir texto',
+        toNotesBtn: 'Al resumen',
+        menuBtn: 'Menú',
+        aboutBtn: 'Acerca de',
+        aboutTitle: 'Acerca de',
+        aboutUpdateBtn: 'Actualizar versión',
+        aboutDescription: 'BibleLink es una herramienta práctica para leer textos y sermones con referencias bíblicas. La aplicación detecta automáticamente las citas bíblicas, muestra el texto de los versículos al pasar el cursor, permite cargar archivos (Word, PDF, TXT) y controlar el tiempo con un temporizador regresivo.'
     }
 };
 
@@ -225,6 +253,7 @@ const biblePromises = {};
 let pages = [];
 let pageScrolls = [];
 let currentPageIndex = null;  // null = жодна сторінка не відкрита
+let lastPageIndex = 0;        // остання відкрита вкладка для повернення з меню
 let scrollSaveTimer = null;
 let syncScrollHiding = null;
 let defaultContentHtml = '';
@@ -1282,8 +1311,12 @@ function syncSidebarWidth() {
         limitBtn.style.width = prevWidth;
     }
     if (addBtn && typeof addBtn.getBoundingClientRect === 'function') {
+        const prevHidden = addBtn.hidden;
+        const prevVis = addBtn.style.visibility;
         const prevWidth = addBtn.style.width;
         const prevText = addBtn.textContent;
+        addBtn.style.visibility = 'hidden';
+        addBtn.hidden = false;
         addBtn.style.width = 'max-content';
         for (const lang of SUPPORTED_LANGS) {
             const dict = I18N[lang];
@@ -1293,6 +1326,8 @@ function syncSidebarWidth() {
             if (w > maxW) maxW = w;
         }
         addBtn.textContent = prevText;
+        addBtn.hidden = prevHidden;
+        addBtn.style.visibility = prevVis;
         addBtn.style.width = prevWidth;
     }
     if (document.documentElement) {
@@ -1331,8 +1366,10 @@ function renderTabs() {
         container.appendChild(tab);
     });
     const folder = document.querySelector('.folder-container');
-    if (folder) folder.classList.toggle('empty-folder', pages.length === 0);
+    if (folder) folder.classList.toggle('empty-folder', currentPageIndex === null);
+    container.hidden = currentPageIndex === null;
     updateLangSwitcher();
+    updateEmptyActionButton();
     syncSidebarWidth();
 }
 
@@ -1353,6 +1390,7 @@ function loadPage(index) {
     saveCurrentPageScroll();
     hideTooltip();
     currentPageIndex = index;
+    lastPageIndex = index;
     const root = linkifyReferences(scaleDocUnits(sanitizeHtml(page.content)), bibleLang);
     $('textcontent').replaceChildren(...root.childNodes);
     renderTabs();
@@ -1630,12 +1668,11 @@ function setupTimerProgress() {
     pop.hidden = true;
     pop.setAttribute('role', 'dialog');
     pop.setAttribute('aria-label', t('limitPopAria'));
-    const label = document.createElement('label');
-    label.htmlFor = 'timer-limit-input';
     const row = document.createElement('div');
     row.className = 'timer-limit-row';
     const input = document.createElement('input');
     input.id = 'timer-limit-input';
+    input.setAttribute('aria-label', t('limitPopAria'));
     // текстове поле з числовою клавіатурою: приймає і «7,5», і «7.5» (type=number у деяких браузерах не приймає кому)
     input.type = 'text';
     input.inputMode = 'decimal';
@@ -1657,7 +1694,7 @@ function setupTimerProgress() {
         b.textContent = String(m);
         presets.appendChild(b);
     }
-    pop.append(label, row, presets);
+    pop.append(presets, row);
     document.body.appendChild(pop);
     refreshLimitLabel();
 
@@ -1692,11 +1729,20 @@ function flashButton(el) {
 
 function updateTimerDisplay() {
     const ms = timerElapsedMs();
-    const total = Math.floor(ms / 1000);
+    const totalMs = plannedMinutes() * 60000;
+    const remainingMs = totalMs - ms;
+    const overtime = remainingMs < 0;
+    const total = overtime
+        ? Math.floor(Math.abs(remainingMs) / 1000)
+        : Math.ceil(remainingMs / 1000);
     const mm = String(Math.floor(total / 60)).padStart(2, '0');
     const ss = String(total % 60).padStart(2, '0');
+    const prefix = overtime && total > 0 ? '-' : '';
     const el = $('timer-display');
-    if (el) el.textContent = `${mm}:${ss}`;
+    if (el) {
+        el.textContent = `${prefix}${mm}:${ss}`;
+        el.classList.toggle('overtime', overtime);
+    }
     const limitBtn = $('timer-limit-btn');
     if (limitBtn) limitBtn.classList.toggle('active', timer.running || timer.base > 0);
     updateProgress(ms);
@@ -1729,7 +1775,12 @@ function resetTimer() {
     updateTimerDisplay();
 }
 
-// Таймер видно лише тоді, коли відкрито сторінку з текстом
+function updateEmptyActionButton() {
+    const emptyAddBtn = $('empty-add-btn');
+    if (emptyAddBtn) emptyAddBtn.textContent = pages.length > 0 ? t('toNotesBtn') : t('emptyAddBtn');
+}
+
+// Таймер і бічна кнопка «додати» видно лише тоді, коли відкрито сторінку з текстом
 function updateTimerVisibility() {
     const hide = currentPageIndex === null;
     const box = $('pwa-timer');
@@ -1738,6 +1789,15 @@ function updateTimerVisibility() {
     if (bar) bar.hidden = hide;
     const limitBtn = $('timer-limit-btn');
     if (limitBtn) limitBtn.hidden = hide;
+    const addBtn = $('add-tab-btn');
+    if (addBtn) addBtn.hidden = hide;
+    const menuBtn = $('menu-btn');
+    if (menuBtn) menuBtn.hidden = hide;
+    const emptyAddBtn = $('empty-add-btn');
+    if (emptyAddBtn) emptyAddBtn.hidden = !hide;
+    const aboutBtn = $('about-btn');
+    if (aboutBtn) aboutBtn.hidden = !hide;
+    updateEmptyActionButton();
     if (hide) closeLimitEditor();
 }
 
@@ -1774,7 +1834,7 @@ function setupScrollHiding() {
     };
 
     const isInsideSidebarControls = (x, y, target) => {
-        if (target && target.closest && target.closest('#pwa-timer, #add-tab-btn, #side-tabs, #timer-limit-btn, #timer-limit-pop')) {
+        if (target && target.closest && target.closest('#pwa-timer, #add-tab-btn, #side-tabs, #timer-limit-btn, #timer-limit-pop, #menu-btn')) {
             return true;
         }
         for (const id of ['timer-limit-btn', 'pwa-timer', 'add-tab-btn', 'side-tabs', 'timer-limit-pop']) {
@@ -1911,6 +1971,17 @@ function closeIosInstallDialog() {
     if (dialog) dialog.style.display = 'none';
 }
 
+function openAboutDialog() {
+    closeLangMenu();
+    const dialog = $('aboutDialog');
+    if (dialog) dialog.style.display = 'flex';
+}
+
+function closeAboutDialog() {
+    const dialog = $('aboutDialog');
+    if (dialog) dialog.style.display = 'none';
+}
+
 async function handleInstallClick() {
     if (deferredInstallPrompt) {
         const promptEvent = deferredInstallPrompt;
@@ -1999,7 +2070,8 @@ function updateLangSwitcher() {
     });
     if (curBtn) {
         curBtn.dataset.lang = activeLang;
-        if (activeShort) curBtn.textContent = activeShort;
+        if (isEmpty && activeFull) curBtn.textContent = activeFull;
+        else if (activeShort) curBtn.textContent = activeShort;
         if (activeFull) curBtn.setAttribute('aria-label', activeFull);
     }
 }
@@ -2072,6 +2144,20 @@ function applyLanguage(lang, opts) {
     const iosClose = $('ios-install-close');
     if (iosClose) iosClose.textContent = t('iosInstallClose');
 
+    updateEmptyActionButton();
+    const menuBtn = $('menu-btn');
+    if (menuBtn) menuBtn.textContent = t('menuBtn');
+    const aboutBtn = $('about-btn');
+    if (aboutBtn) aboutBtn.textContent = t('aboutBtn');
+    const aboutTitle = $('about-title');
+    if (aboutTitle) aboutTitle.textContent = t('aboutTitle');
+    const aboutDesc = $('about-description');
+    if (aboutDesc) aboutDesc.textContent = t('aboutDescription');
+    const aboutUpdateBtn = $('about-update-btn');
+    if (aboutUpdateBtn) aboutUpdateBtn.textContent = t('aboutUpdateBtn');
+    const aboutClose = $('about-close');
+    if (aboutClose) aboutClose.textContent = t('iosInstallClose');
+
     if (currentPageIndex === null && $('textcontent')) {
         $('textcontent').innerHTML = t('welcomeHtml') || defaultContentHtml;
     } else if (currentPageIndex !== null && (!opts || !opts.skipPageReload)) {
@@ -2117,6 +2203,28 @@ function init() {
     }
 
     on('add-tab-btn', 'click', openAddDialog);
+    on('empty-add-btn', 'click', () => {
+        if (pages.length > 0) {
+            const target = pages[lastPageIndex] ? lastPageIndex : 0;
+            loadPage(target);
+        } else {
+            openAddDialog();
+        }
+    });
+    on('menu-btn', 'click', () => {
+        saveCurrentPageScroll();
+        if (currentPageIndex !== null) lastPageIndex = currentPageIndex;
+        showEmptyState();
+    });
+    on('about-btn', 'click', openAboutDialog);
+    on('about-update-btn', 'click', () => { closeAboutDialog(); resetAppCache(); });
+    on('about-close', 'click', closeAboutDialog);
+    const aboutDialog = $('aboutDialog');
+    if (aboutDialog) {
+        aboutDialog.addEventListener('click', (e) => {
+            if (e.target === aboutDialog) closeAboutDialog();
+        });
+    }
     on('saveBtn', 'click', saveNewPage);
     on('cancelBtn', 'click', closeAddDialog);
     on('confirmOkBtn', 'click', () => {
@@ -2145,6 +2253,7 @@ function init() {
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && $('addDialog').style.display === 'flex') closeAddDialog();
         if (e.key === 'Escape' && $('iosInstallDialog') && $('iosInstallDialog').style.display === 'flex') closeIosInstallDialog();
+        if (e.key === 'Escape' && $('aboutDialog') && $('aboutDialog').style.display === 'flex') closeAboutDialog();
         if (e.key === 'Escape' && $('confirmDialog') && $('confirmDialog').style.display === 'flex') closeConfirmDialog();
         if (e.key === 'Escape' && $('lang-menu') && !$('lang-menu').hidden) closeLangMenu();
     });

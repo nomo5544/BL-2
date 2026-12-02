@@ -20,23 +20,24 @@
         <div id="side-tabs" class="tabs-container"></div>
 
         <main class="paper-page">
-            <div id="lang-switcher" class="lang-switcher" role="group" aria-label="Вибір мови">
-                <button type="button" id="lang-current-btn" class="lang-current-btn" aria-haspopup="listbox" aria-expanded="false" data-lang="uk">УКР</button>
-                <div id="lang-menu" class="lang-menu" role="listbox" hidden>
-                    <button type="button" class="lang-btn active" data-lang="uk" aria-pressed="true" data-full="Українська" data-short="УКР" hidden>Українська</button>
-                    <button type="button" class="lang-btn" data-lang="en" aria-pressed="false" data-full="English" data-short="ENG">English</button>
-                    <button type="button" class="lang-btn" data-lang="ru" aria-pressed="false" data-full="Русский" data-short="РУС">Русский</button>
-                    <button type="button" class="lang-btn" data-lang="es" aria-pressed="false" data-full="Español" data-short="ESP">Español</button>
+            <div class="empty-top-bar">
+                <div id="lang-switcher" class="lang-switcher" role="group" aria-label="Вибір мови">
+                    <button type="button" id="lang-current-btn" class="lang-current-btn" aria-haspopup="listbox" aria-expanded="false" data-lang="uk">Українська</button>
+                    <div id="lang-menu" class="lang-menu" role="listbox" hidden>
+                        <button type="button" class="lang-btn active" data-lang="uk" aria-pressed="true" data-full="Українська" data-short="УКР" hidden>Українська</button>
+                        <button type="button" class="lang-btn" data-lang="en" aria-pressed="false" data-full="English" data-short="ENG">English</button>
+                        <button type="button" class="lang-btn" data-lang="ru" aria-pressed="false" data-full="Русский" data-short="РУС">Русский</button>
+                        <button type="button" class="lang-btn" data-lang="es" aria-pressed="false" data-full="Español" data-short="ESP">Español</button>
+                    </div>
                 </div>
+                <button type="button" id="empty-add-btn" class="empty-top-action empty-add-btn">Додати текст</button>
+                <button type="button" id="about-btn" class="empty-top-action about-btn">Про програму</button>
             </div>
             <div id="textcontent">
                 <p>«Коли хто говорить, говори, як Божі слова. Коли хто служить, то служи, як від сили, яку дає Бог, щоб Бог прославлявся в усьому Ісусом Христом, що Йому слава та влада на віки вічні, амінь.» (1 Петра 4:11)</p>
             </div>
             <div class="app-footer">
                 <button type="button" id="install-app-btn" class="install-app-btn" hidden>Встановити додаток</button>
-                <div class="app-version-wrap">
-                    <span id="app-version-label">Версія:</span> <span id="app-version" style="cursor: pointer;">...</span>
-                </div>
             </div>
         </main>
     </div>
@@ -46,6 +47,20 @@
             <h3 id="ios-install-title">Встановлення на iPhone / iPad</h3>
             <p id="ios-install-steps">1. Натисніть кнопку <strong>Поділитися</strong> у панелі Safari.<br>2. Прокрутіть вниз і виберіть <strong>На початковий екран</strong>.</p>
             <button type="button" id="ios-install-close" class="cancel-btn">Закрити</button>
+        </div>
+    </div>
+
+    <div id="aboutDialog" class="modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="about-title">
+        <div class="modal-content about-modal">
+            <h3 id="about-title">Про програму</h3>
+            <p id="about-description">BibleLink — це зручний інструмент для читання текстів і проповідей із біблійними посиланнями. Програма автоматично розпізнає посилання на Біблію, показує текст віршів при наведенні курсора, дозволяє завантажувати файли (Word, PDF, TXT) та відстежувати час виступу за допомогою зворотного таймера.</p>
+            <div class="about-version-row">
+                <span id="app-version-label">Версія:</span> <span id="app-version" class="about-version-link">...</span>
+            </div>
+            <div class="modal-buttons about-buttons">
+                <button type="button" id="about-update-btn" class="save-btn">Оновити версію</button>
+                <button type="button" id="about-close" class="cancel-btn">Закрити</button>
+            </div>
         </div>
     </div>
 
@@ -72,7 +87,8 @@
         </div>
     </div>
 
-    <button type="button" id="add-tab-btn" class="add-tab-btn" aria-label="Додати сторінку">додати</button>
+    <button type="button" id="add-tab-btn" class="add-tab-btn" aria-label="Додати сторінку" hidden>додати</button>
+    <button type="button" id="menu-btn" class="menu-btn" hidden>Меню</button>
 
     <!-- Таймер прихований, доки не відкрито жодної сторінки з текстом -->
     <div id="pwa-timer" class="timer-container" hidden>
@@ -80,7 +96,7 @@
             <button id="resetTimerBtn" class="timer-btn reset">⟳</button>
             <button id="timer-toggle" class="timer-btn start">START</button>
         </div>
-        <div id="timer-display" class="timer-display">00:00</div>
+        <div id="timer-display" class="timer-display">30:00</div>
     </div>
 
     <script src="textPage.js"></script>
