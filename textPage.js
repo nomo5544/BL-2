@@ -31,6 +31,9 @@ const I18N = {
         defaultLesson: (n) => `Урок ${n}`,
         deleteTabAria: 'Видалити сторінку',
         deleteConfirm: (title) => `Видалити «${title}»?`,
+        deleteBtn: 'Видалити',
+        okBtn: 'OK',
+        updateBtn: 'Оновити',
         deleteSaveFail: 'Не вдалося оновити збережені дані. Зміни можуть зникнути після перезапуску.',
         saveQuotaFail: 'Не вдалося зберегти: сховище браузера заповнене. Видаліть непотрібні сторінки.',
         minUnit: 'хв',
@@ -69,6 +72,9 @@ const I18N = {
         defaultLesson: (n) => `Lesson ${n}`,
         deleteTabAria: 'Delete page',
         deleteConfirm: (title) => `Delete “${title}”?`,
+        deleteBtn: 'Delete',
+        okBtn: 'OK',
+        updateBtn: 'Update',
         deleteSaveFail: 'Failed to update saved data. Changes may be lost after restart.',
         saveQuotaFail: 'Could not save: browser storage is full. Delete unused pages.',
         minUnit: 'min',
@@ -107,6 +113,9 @@ const I18N = {
         defaultLesson: (n) => `Урок ${n}`,
         deleteTabAria: 'Удалить страницу',
         deleteConfirm: (title) => `Удалить «${title}»?`,
+        deleteBtn: 'Удалить',
+        okBtn: 'ОК',
+        updateBtn: 'Обновить',
         deleteSaveFail: 'Не удалось обновить сохраненные данные. Изменения могут исчезнуть после перезапуска.',
         saveQuotaFail: 'Не удалось сохранить: хранилище браузера заполнено. Удалите ненужные страницы.',
         minUnit: 'мин',
@@ -145,6 +154,9 @@ const I18N = {
         defaultLesson: (n) => `Lección ${n}`,
         deleteTabAria: 'Eliminar página',
         deleteConfirm: (title) => `¿Eliminar «${title}»?`,
+        deleteBtn: 'Eliminar',
+        okBtn: 'OK',
+        updateBtn: 'Actualizar',
         deleteSaveFail: 'No se pudieron actualizar los datos guardados. Los cambios podrían perderse al reiniciar.',
         saveQuotaFail: 'No se pudo guardar: el almacenamiento del navegador está lleno. Elimine páginas innecesarias.',
         minUnit: 'min',
@@ -1334,12 +1346,40 @@ function loadPage(index) {
     if (syncScrollHiding) syncScrollHiding();
 }
 
-function deletePage(index) {
-    const page = pages[index];
-    if (!page || !confirm(t('deleteConfirm', page.title))) return;
+let pendingConfirmAction = null;
+
+function closeConfirmDialog() {
+    const dialog = $('confirmDialog');
+    if (dialog) dialog.style.display = 'none';
+    pendingConfirmAction = null;
+}
+
+function openConfirmDialog(message, onConfirm, opts) {
+    const dialog = $('confirmDialog');
+    const msgEl = $('confirm-message');
+    const okBtn = $('confirmOkBtn');
+    const cancelBtn = $('confirmCancelBtn');
+    if (!dialog || !msgEl || !okBtn || !cancelBtn) return;
+    msgEl.textContent = message;
+    okBtn.textContent = (opts && opts.okText) || t('deleteBtn');
+    okBtn.className = 'save-btn' + (opts && opts.danger ? ' danger-btn' : '');
+    cancelBtn.textContent = t('cancelBtn');
+    cancelBtn.hidden = !!(opts && opts.alertOnly);
+    pendingConfirmAction = onConfirm || null;
+    dialog.style.display = 'flex';
+    if (opts && opts.alertOnly) okBtn.focus();
+    else cancelBtn.focus();
+}
+
+function showNoticeDialog(message) {
+    openConfirmDialog(message, null, { okText: t('okBtn'), alertOnly: true });
+}
+
+function performDeletePage(index) {
+    if (!pages[index]) return;
     pages.splice(index, 1);
     pageScrolls.splice(index, 1);
-    if (!savePages()) alert(t('deleteSaveFail'));
+    if (!savePages()) showNoticeDialog(t('deleteSaveFail'));
     savePageScrolls();
     if (pages.length === 0) showEmptyState();
     else if (index === currentPageIndex) {
@@ -1349,6 +1389,16 @@ function deletePage(index) {
         if (index < currentPageIndex) currentPageIndex--;
         renderTabs();
     }
+}
+
+function deletePage(index) {
+    const page = pages[index];
+    if (!page) return;
+    openConfirmDialog(
+        t('deleteConfirm', page.title),
+        () => performDeletePage(index),
+        { okText: t('deleteBtn'), danger: true }
+    );
 }
 
 /* ---------- Діалог додавання ---------- */
@@ -1372,7 +1422,7 @@ function saveNewPage() {
     if (!savePages()) {
         pages.pop();
         pageScrolls.pop();
-        alert(t('saveQuotaFail'));
+        showNoticeDialog(t('saveQuotaFail'));
         return;
     }
     savePageScrolls();
@@ -1797,16 +1847,17 @@ async function displayVersion() {
 }
 
 function resetAppCache() {
-    if (!confirm(t('cacheResetConfirm'))) return;
-    const tasks = [];
-    if (navigator.serviceWorker) {
-        tasks.push(navigator.serviceWorker.getRegistrations()
-            .then(regs => Promise.all(regs.map(r => r.unregister()))));
-    }
-    if (window.caches) {
-        tasks.push(caches.keys().then(keys => Promise.all(keys.map(k => caches.delete(k)))));
-    }
-    Promise.all(tasks).then(() => window.location.reload());
+    openConfirmDialog(t('cacheResetConfirm'), () => {
+        const tasks = [];
+        if (navigator.serviceWorker) {
+            tasks.push(navigator.serviceWorker.getRegistrations()
+                .then(regs => Promise.all(regs.map(r => r.unregister()))));
+        }
+        if (window.caches) {
+            tasks.push(caches.keys().then(keys => Promise.all(keys.map(k => caches.delete(k)))));
+        }
+        Promise.all(tasks).then(() => window.location.reload());
+    }, { okText: t('updateBtn') });
 }
 
 /* ---------- Встановлення PWA ---------- */
@@ -1997,6 +2048,18 @@ function init() {
     on('add-tab-btn', 'click', openAddDialog);
     on('saveBtn', 'click', saveNewPage);
     on('cancelBtn', 'click', closeAddDialog);
+    on('confirmOkBtn', 'click', () => {
+        const action = pendingConfirmAction;
+        closeConfirmDialog();
+        if (action) action();
+    });
+    on('confirmCancelBtn', 'click', closeConfirmDialog);
+    const confirmDialog = $('confirmDialog');
+    if (confirmDialog) {
+        confirmDialog.addEventListener('click', (e) => {
+            if (e.target === confirmDialog) closeConfirmDialog();
+        });
+    }
     on('timer-toggle', 'click', toggleTimer);
     on('resetTimerBtn', 'click', () => { flashButton($('resetTimerBtn')); resetTimer(); });
     on('app-version', 'click', resetAppCache);
@@ -2011,6 +2074,7 @@ function init() {
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && $('addDialog').style.display === 'flex') closeAddDialog();
         if (e.key === 'Escape' && $('iosInstallDialog') && $('iosInstallDialog').style.display === 'flex') closeIosInstallDialog();
+        if (e.key === 'Escape' && $('confirmDialog') && $('confirmDialog').style.display === 'flex') closeConfirmDialog();
     });
 
     const tabs = $('side-tabs');

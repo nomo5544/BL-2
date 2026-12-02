@@ -327,7 +327,8 @@ test('Кнопка «Ліміт» і панель зникають разом і
     const b = await makeApp({ bible_pages: JSON.stringify([{ title: 'A', content: '<p>x</p>' }]) });
     assert.strictEqual(b.document.getElementById('timer-limit-btn').hidden, false);
     b.document.getElementById('timer-limit-btn').click();
-    b.confirm = () => true; b.deletePage(0);
+    b.deletePage(0);
+    b.document.getElementById('confirmOkBtn').click();
     assert.strictEqual(b.document.getElementById('timer-limit-pop').hidden, true, 'панель закрилась');
     assert.strictEqual(b.document.getElementById('timer-limit-btn').hidden, true);
 });
@@ -382,8 +383,6 @@ test('прихований, поки немає сторінок', async () => {
 });
 test('з\'являється після збереження сторінки (Enter) і ховається після видалення останньої', async () => {
     const a = await makeApp();
-    a.confirm = () => true;
-    a.alert = (m) => { throw new Error(m); };
     const doc = a.document;
     a.openAddDialog();
     doc.getElementById('pageTitle').value = 'Тест';
@@ -394,6 +393,7 @@ test('з\'являється після збереження сторінки (E
     assert.strictEqual(doc.querySelectorAll('.side-tab').length, 1);
     assert.ok(doc.querySelector('#textcontent .bible-link'));
     a.deletePage(0);
+    doc.getElementById('confirmOkBtn').click();
     assert.strictEqual(doc.getElementById('pwa-timer').hidden, true);
     assert.strictEqual(doc.querySelectorAll('.side-tab').length, 0);
 });
@@ -704,8 +704,8 @@ test('позиція прокрутки зберігається для кожн
     assert.strictEqual(a.window.scrollY, 150, 'Сторінка 2 зберегла 150px після додавання третьої');
 
     // Видалення Сторінки 1 не псує позиції Сторінки 2 (150px)
-    a.confirm = () => true;
     tabs()[0].querySelector('.delete-tab').click();
+    a.document.getElementById('confirmOkBtn').click();
     assert.strictEqual(a.window.scrollY, 150, 'після видалення першої вкладки Сторінка 2 лишається на 150px');
 
     // Перезавантаження застосунку з тим самим localStorage відновлює збережений прогрес першої відкритої сторінки
@@ -833,6 +833,38 @@ test('хрестик видалення всередині вкладки спр
     assert.ok(/\.side-tab\.active\s+\.delete-tab\s*\{[^}]*background:\s*#F7E7CE/i.test(css), 'фон хрестика на активній вкладці як у активної вкладки');
     assert.ok(/\.delete-tab:active\s*\{[^}]*background:\s*#F7E7CE/i.test(css), 'при натисканні на неактивній вкладці фон інвертується на #F7E7CE');
     assert.ok(/\.side-tab\.active\s+\.delete-tab:active\s*\{[^}]*background:\s*#fff/i.test(css), 'при натисканні на активній вкладці фон інвертується на #fff');
+});
+test('видалення вкладки працює через вбудоване вікно без window.confirm (у Preview iframe)', async () => {
+    const a = await makeApp({
+        bible_pages: JSON.stringify([
+            { title: 'Перша', content: '<p>Ів 3:16</p>' },
+            { title: 'Друга', content: '<p>Пс 23:1</p>' }
+        ])
+    });
+    // Імітуємо sandbox iframe у Preview, де window.confirm заблокований і завжди повертає false
+    let nativeConfirmCalled = false;
+    a.confirm = () => { nativeConfirmCalled = true; return false; };
+
+    const doc = a.document;
+    const dialog = doc.getElementById('confirmDialog');
+    assert.strictEqual(dialog.style.display, 'none');
+
+    doc.querySelector('#side-tabs .side-tab .delete-tab').click();
+    assert.strictEqual(nativeConfirmCalled, false, 'не викликає заблокований window.confirm');
+    assert.strictEqual(dialog.style.display, 'flex');
+    assert.ok(doc.getElementById('confirm-message').textContent.includes('Перша'));
+
+    // Скасування залишає обидві вкладки
+    doc.getElementById('confirmCancelBtn').click();
+    assert.strictEqual(dialog.style.display, 'none');
+    assert.strictEqual(doc.querySelectorAll('#side-tabs .side-tab').length, 2);
+
+    // Підтвердження видаляє вкладку
+    doc.querySelector('#side-tabs .side-tab .delete-tab').click();
+    doc.getElementById('confirmOkBtn').click();
+    assert.strictEqual(dialog.style.display, 'none');
+    assert.strictEqual(doc.querySelectorAll('#side-tabs .side-tab').length, 1);
+    assert.strictEqual(doc.querySelector('#side-tabs .side-tab .tab-title-primary').textContent, 'Друга');
 });
 
 (async () => {
