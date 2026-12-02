@@ -478,8 +478,8 @@ body {
     color: #ffffff !important; /* Білий колір тексту */
     text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.9); /* Густа тінь для читабельності */
     text-align: center;
-    font-size: 24px;
-    max-width: 800px;
+    font-size: 34px;
+    max-width: 900px;
     margin: 40px auto;
 }
 
