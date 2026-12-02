@@ -21,7 +21,7 @@ const I18N = {
         saveBtn: 'Зберегти',
         cancelBtn: 'Скасувати',
         uploadBtn: 'Завантажити',
-        fileHint: 'Word (.docx), PDF (.pdf), TXT (.txt)',
+        fileHint: 'Word, PDF, TXT',
         fileLoading: 'Завантаження…',
         pdfProgress: (n, total) => `Читання PDF: сторінка ${n} з ${total}…`,
         fileEmptyError: 'У файлі не знайдено тексту.',
