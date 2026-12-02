@@ -237,11 +237,17 @@ test('Файли: .gdoc, .doc та невідомі формати поясню�
     assert.strictEqual(ok.title, 'Мій урок');
     assert.ok(ok.html.includes('Просто один абзац.'));
 });
-test('Діалог: кнопка «Завантажити файл» і приховане поле вибору файлу', () => {
+test('Діалог: кнопка «Завантажити» перша в рядку заголовка, з підказкою розширень при наведенні', () => {
     const btn = w.document.getElementById('importFileBtn');
+    const header = w.document.querySelector('#addDialog .modal-header-container');
     assert.ok(btn && w.document.getElementById('fileInput').hidden);
+    assert.strictEqual(btn.textContent, 'Завантажити');
+    assert.ok(/\.docx/.test(btn.title) && /\.pdf/.test(btn.title) && /\.txt/.test(btn.title), 'при наведенні показуються розширення');
     assert.ok(/docx/.test(w.document.getElementById('fileInput').accept) && /pdf/.test(w.document.getElementById('fileInput').accept));
-    assert.strictEqual(btn.parentElement.nextElementSibling, w.document.getElementById('inputArea'));
+    assert.strictEqual(header.firstElementChild, btn, 'кнопка «Завантажити» перша в рядку');
+    assert.strictEqual(btn.nextElementSibling, w.document.getElementById('pageTitle'), 'далі поле назви');
+    assert.strictEqual(btn.nextElementSibling.nextElementSibling, w.document.querySelector('#addDialog .modal-buttons'), 'далі кнопки Зберегти та Скасувати');
+    assert.strictEqual(w.document.getElementById('fileStatus').hidden, true, 'підказка під рядком прихована до завантаження');
 });
 test('Смуга прогресу: прихована без сторінок, видима з відкритою сторінкою', async () => {
     const a = await makeApp();
@@ -297,10 +303,10 @@ test('Час смуги: кнопка «Ліміт», панель, збереж
     $('timer-limit-btn').click();
     a.document.querySelector('.timer-limit-preset[data-minutes="45"]').click();
     assert.strictEqual($('timer-limit-btn').textContent, 'Ліміт: 45 хв');
-    assert.strictEqual($('timer-limit-pop').hidden, true, 'швидке значення зберігається одразу');
-    $('timer-progress').click(); assert.strictEqual($('timer-limit-pop').hidden, false);
-    $('timer-progress').click(); assert.strictEqual($('timer-limit-pop').hidden, true);
-    $('timer-display').click(); assert.strictEqual($('timer-limit-pop').hidden, false);
+    assert.strictEqual($('timer-progress').getAttribute('title'), null, 'смуга прогресу не має підказки при наведенні');
+    $('timer-progress').click(); assert.strictEqual($('timer-limit-pop').hidden, true, 'клік по смузі не відкриває меню ліміту');
+    $('timer-display').click(); assert.strictEqual($('timer-limit-pop').hidden, true, 'клік по дисплею таймера не відкриває меню ліміту');
+    $('timer-limit-btn').click(); assert.strictEqual($('timer-limit-pop').hidden, false, 'меню ліміту відкривається лише кнопкою ліміту');
     $('timer-limit-input').value = '99';
     $('timer-limit-input').dispatchEvent(new a.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     assert.strictEqual($('timer-limit-pop').hidden, true);
@@ -865,6 +871,23 @@ test('видалення вкладки працює через вбудован
     assert.strictEqual(dialog.style.display, 'none');
     assert.strictEqual(doc.querySelectorAll('#side-tabs .side-tab').length, 1);
     assert.strictEqual(doc.querySelector('#side-tabs .side-tab .tab-title-primary').textContent, 'Друга');
+});
+test('меню ліміту відкривається лише через кнопку ліміту часу, а смуга прогресу без підказки і кліку', async () => {
+    const a = await makeApp({ bible_pages: JSON.stringify([{ title: 'A', content: '<p>x</p>' }]) });
+    const $ = (id) => a.document.getElementById(id);
+    assert.strictEqual($('timer-progress').getAttribute('title'), null, 'смуга прогресу не має підказки при наведенні');
+    $('timer-progress').click();
+    assert.strictEqual($('timer-limit-pop').hidden, true, 'клік по смузі не відкриває меню ліміту');
+    $('timer-display').click();
+    assert.strictEqual($('timer-limit-pop').hidden, true, 'клік по дисплею таймера не відкриває меню ліміту');
+    $('timer-limit-btn').click();
+    assert.strictEqual($('timer-limit-pop').hidden, false, 'меню відкривається кнопкою ліміту');
+    $('timer-progress').click();
+    assert.strictEqual($('timer-limit-pop').hidden, true, 'клік по смузі поза меню закриває його');
+    const css = fs.readFileSync(path.join(root, 'style.css'), 'utf8');
+    const barCss = /\.timer-progress\s*\{([^}]*)\}/.exec(css)[1];
+    assert.ok(!/cursor:\s*pointer/.test(barCss), 'у .timer-progress немає cursor: pointer');
+    assert.ok(!/\.timer-display\s*\{[^}]*cursor:\s*pointer/.test(css), 'у .timer-display немає cursor: pointer');
 });
 
 (async () => {

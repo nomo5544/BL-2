@@ -20,8 +20,8 @@ const I18N = {
         inputPlaceholder: 'Вставте або напишіть текст тут...',
         saveBtn: 'Зберегти',
         cancelBtn: 'Скасувати',
-        uploadBtn: 'Завантажити файл',
-        fileHint: 'Word (.docx), PDF, TXT',
+        uploadBtn: 'Завантажити',
+        fileHint: 'Word (.docx), PDF (.pdf), TXT (.txt)',
         fileLoading: 'Завантаження…',
         pdfProgress: (n, total) => `Читання PDF: сторінка ${n} з ${total}…`,
         fileEmptyError: 'У файлі не знайдено тексту.',
@@ -39,7 +39,6 @@ const I18N = {
         minUnit: 'хв',
         sessionPrefix: 'сесія: ',
         progressAria: 'Прогрес за часом',
-        progressTitle: 'Натисніть, щоб змінити тривалість',
         limitBtnTitle: 'Змінити тривалість смуги прогресу',
         limitPopAria: 'Тривалість смуги прогресу',
         limitSaveBtn: 'так',
@@ -61,8 +60,8 @@ const I18N = {
         inputPlaceholder: 'Paste or write text here...',
         saveBtn: 'Save',
         cancelBtn: 'Cancel',
-        uploadBtn: 'Upload file',
-        fileHint: 'Word (.docx), PDF, TXT',
+        uploadBtn: 'Upload',
+        fileHint: 'Word (.docx), PDF (.pdf), TXT (.txt)',
         fileLoading: 'Loading…',
         pdfProgress: (n, total) => `Reading PDF: page ${n} of ${total}…`,
         fileEmptyError: 'No text found in the file.',
@@ -80,7 +79,6 @@ const I18N = {
         minUnit: 'min',
         sessionPrefix: 'session: ',
         progressAria: 'Time progress',
-        progressTitle: 'Click to change duration',
         limitBtnTitle: 'Change progress bar duration',
         limitPopAria: 'Progress bar duration',
         limitSaveBtn: 'ok',
@@ -102,8 +100,8 @@ const I18N = {
         inputPlaceholder: 'Вставьте или напишите текст здесь...',
         saveBtn: 'Сохранить',
         cancelBtn: 'Отменить',
-        uploadBtn: 'Загрузить файл',
-        fileHint: 'Word (.docx), PDF, TXT',
+        uploadBtn: 'Загрузить',
+        fileHint: 'Word (.docx), PDF (.pdf), TXT (.txt)',
         fileLoading: 'Загрузка…',
         pdfProgress: (n, total) => `Чтение PDF: страница ${n} из ${total}…`,
         fileEmptyError: 'В файле не найдено текста.',
@@ -121,7 +119,6 @@ const I18N = {
         minUnit: 'мин',
         sessionPrefix: 'сессия: ',
         progressAria: 'Прогресс по времени',
-        progressTitle: 'Нажмите, чтобы изменить длительность',
         limitBtnTitle: 'Изменить длительность полосы прогресса',
         limitPopAria: 'Длительность полосы прогресса',
         limitSaveBtn: 'да',
@@ -143,8 +140,8 @@ const I18N = {
         inputPlaceholder: 'Pegue o escriba el texto aquí...',
         saveBtn: 'Guardar',
         cancelBtn: 'Cancelar',
-        uploadBtn: 'Subir archivo',
-        fileHint: 'Word (.docx), PDF, TXT',
+        uploadBtn: 'Subir',
+        fileHint: 'Word (.docx), PDF (.pdf), TXT (.txt)',
         fileLoading: 'Cargando…',
         pdfProgress: (n, total) => `Leyendo PDF: página ${n} de ${total}…`,
         fileEmptyError: 'No se encontró texto en el archivo.',
@@ -162,7 +159,6 @@ const I18N = {
         minUnit: 'min',
         sessionPrefix: 'sesión: ',
         progressAria: 'Progreso de tiempo',
-        progressTitle: 'Pulse para cambiar la duración',
         limitBtnTitle: 'Cambiar la duración de la barra de progreso',
         limitPopAria: 'Duración de la barra de progreso',
         limitSaveBtn: 'ok',
@@ -1403,7 +1399,7 @@ function deletePage(index) {
 
 /* ---------- Діалог додавання ---------- */
 function openAddDialog() {
-    setFileStatus(t('fileHint'));
+    setFileStatus('');
     $('addDialog').style.display = 'flex';
     $('pageTitle').value = '';
     $('inputArea').innerHTML = '';
@@ -1448,31 +1444,33 @@ function loadScriptOnce(src) {
 function setFileStatus(text, kind) {
     const el = $('fileStatus');
     if (!el) return;
-    el.textContent = text;
+    el.textContent = text || '';
+    el.hidden = !text;
     el.className = 'file-import-hint' + (kind ? ' ' + kind : '');
 }
 
 function setupFileImport() {
     const area = $('inputArea');
-    if (!area || $('importFileBtn')) return;
-    const row = document.createElement('div');
-    row.className = 'file-import-row';
+    const header = area && area.parentNode ? area.parentNode.querySelector('.modal-header-container') : null;
+    if (!area || !header || $('importFileBtn')) return;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.id = 'importFileBtn';
     btn.className = 'file-import-btn';
     btn.textContent = t('uploadBtn');
-    const status = document.createElement('span');
+    btn.title = t('fileHint');
+    const status = document.createElement('div');
     status.id = 'fileStatus';
     status.className = 'file-import-hint';
-    status.textContent = t('fileHint');
+    status.hidden = true;
     const input = document.createElement('input');
     input.type = 'file';
     input.id = 'fileInput';
     input.hidden = true;
     input.accept = '.docx,.pdf,.txt,.doc,.gdoc,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf,text/plain';
-    row.append(btn, status, input);
-    area.parentNode.insertBefore(row, area);
+    header.insertBefore(btn, header.firstChild);
+    header.appendChild(input);
+    area.parentNode.insertBefore(status, area);
 
     btn.addEventListener('click', () => input.click());
     input.addEventListener('change', async () => {
@@ -1591,7 +1589,6 @@ function setupTimerProgress() {
     bar.setAttribute('role', 'progressbar');
     bar.setAttribute('aria-label', t('progressAria'));
     bar.setAttribute('aria-valuemin', '0');
-    bar.title = t('progressTitle');
     const fill = document.createElement('div');
     fill.className = 'timer-progress-fill';
     bar.appendChild(fill);
@@ -1646,8 +1643,6 @@ function setupTimerProgress() {
 
     const toggle = () => (pop.hidden ? openLimitEditor() : closeLimitEditor());
     limitBtn.addEventListener('click', toggle);
-    bar.addEventListener('click', toggle);
-    on('timer-display', 'click', toggle);
     save.addEventListener('click', saveLimitFromInput);
     input.addEventListener('input', () => input.classList.remove('invalid'));
     input.addEventListener('keydown', (e) => {
@@ -1661,7 +1656,7 @@ function setupTimerProgress() {
     // клік поза панеллю закриває її
     document.addEventListener('click', (e) => {
         if (pop.hidden) return;
-        if (!e.target.closest('#timer-limit-pop, #timer-limit-btn, #timer-progress, #timer-display')) closeLimitEditor();
+        if (!e.target.closest('#timer-limit-pop, #timer-limit-btn')) closeLimitEditor();
     });
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && !pop.hidden) closeLimitEditor();
@@ -1985,17 +1980,13 @@ function applyLanguage(lang, opts) {
     const cancelBtn = $('cancelBtn');
     if (cancelBtn) cancelBtn.textContent = t('cancelBtn');
     const importBtn = $('importFileBtn');
-    if (importBtn) importBtn.textContent = t('uploadBtn');
-    const fileStatus = $('fileStatus');
-    if (fileStatus && !fileStatus.classList.contains('ok') && !fileStatus.classList.contains('error')) {
-        fileStatus.textContent = t('fileHint');
+    if (importBtn) {
+        importBtn.textContent = t('uploadBtn');
+        importBtn.title = t('fileHint');
     }
 
     const bar = $('timer-progress');
-    if (bar) {
-        bar.setAttribute('aria-label', t('progressAria'));
-        bar.title = t('progressTitle');
-    }
+    if (bar) bar.setAttribute('aria-label', t('progressAria'));
     const limitBtn = $('timer-limit-btn');
     if (limitBtn) limitBtn.title = t('limitBtnTitle');
     const pop = $('timer-limit-pop');
