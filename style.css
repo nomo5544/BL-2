@@ -542,10 +542,12 @@ body {
 }
 .about-modal h3 {
     margin: 0;
+    text-align: center;
     color: #5d2e0a;
 }
 .about-modal p {
     margin: 0;
+    white-space: pre-line;
 }
 .about-version-row {
     text-align: center;

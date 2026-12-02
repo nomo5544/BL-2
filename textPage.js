@@ -56,7 +56,7 @@ const I18N = {
         aboutBtn: 'Про програму',
         aboutTitle: 'Про програму',
         aboutUpdateBtn: 'Оновити версію',
-        aboutDescription: 'BibleLink — це зручний інструмент для читання текстів і проповідей із біблійними посиланнями. Програма автоматично розпізнає посилання на Біблію, показує текст віршів при наведенні курсора, дозволяє завантажувати файли (Word, PDF, TXT) та відстежувати час виступу за допомогою зворотного таймера.'
+        aboutDescription: 'BibleLink — це зручний інструмент для читання текстів і проповідей із біблійними посиланнями. Програма автоматично розпізнає посилання на Біблію, показує текст віршів при наведенні курсора, дозволяє завантажувати файли (Word, PDF, TXT) та відстежувати час виступу за допомогою зворотного таймера.\nАвтор програми Олег Лозінський'
     },
     en: {
         langLabel: 'Language',
@@ -103,7 +103,7 @@ const I18N = {
         aboutBtn: 'About',
         aboutTitle: 'About',
         aboutUpdateBtn: 'Update version',
-        aboutDescription: 'BibleLink is a convenient tool for reading texts and sermons with Bible references. The app automatically detects scripture references, displays verse text on hover, supports importing files (Word, PDF, TXT), and tracks speaking time with a countdown timer.'
+        aboutDescription: 'BibleLink is a convenient tool for reading texts and sermons with Bible references. The app automatically detects scripture references, displays verse text on hover, supports importing files (Word, PDF, TXT), and tracks speaking time with a countdown timer.\nAuthor: Oleh Lozinskyi.'
     },
     ru: {
         langLabel: 'Выбор языка',
@@ -150,7 +150,7 @@ const I18N = {
         aboutBtn: 'О программе',
         aboutTitle: 'О программе',
         aboutUpdateBtn: 'Обновить версию',
-        aboutDescription: 'BibleLink — это удобный инструмент для чтения текстов и проповедей с библейскими ссылками. Программа автоматически распознаёт ссылки на Библию, показывает текст стихов при наведении курсора, позволяет загружать файлы (Word, PDF, TXT) и отслеживать время выступления с помощью обратного таймера.'
+        aboutDescription: 'BibleLink — это удобный инструмент для чтения текстов и проповедей с библейскими ссылками. Программа автоматически распознаёт ссылки на Библию, показывает текст стихов при наведении курсора, позволяет загружать файлы (Word, PDF, TXT) и отслеживать время выступления с помощью обратного таймера.\nАвтор программы Олег Лозинский.'
     },
     es: {
         langLabel: 'Idioma',
@@ -197,7 +197,7 @@ const I18N = {
         aboutBtn: 'Acerca de',
         aboutTitle: 'Acerca de',
         aboutUpdateBtn: 'Actualizar versión',
-        aboutDescription: 'BibleLink es una herramienta práctica para leer textos y sermones con referencias bíblicas. La aplicación detecta automáticamente las citas bíblicas, muestra el texto de los versículos al pasar el cursor, permite cargar archivos (Word, PDF, TXT) y controlar el tiempo con un temporizador regresivo.'
+        aboutDescription: 'BibleLink es una herramienta práctica para leer textos y sermones con referencias bíblicas. La aplicación detecta automáticamente las citas bíblicas, muestra el texto de los versículos al pasar el cursor, permite cargar archivos (Word, PDF, TXT) y controlar el tiempo con un temporizador regresivo.\nAutor: Oleh Lozinskyi.'
     }
 };
 
@@ -2287,7 +2287,17 @@ function init() {
     if (pages.length) loadPage(0); else showEmptyState();
 
     if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('sw.js').catch(err => console.error('SW:', err));
+        const hadController = !!navigator.serviceWorker.controller;
+        let refreshing = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (hadController && !refreshing) {
+                refreshing = true;
+                window.location.reload();
+            }
+        });
+        navigator.serviceWorker.register('sw.js').then((reg) => {
+            if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
+        }).catch(err => console.error('SW:', err));
     }
     if (isStandaloneMode() && navigator.storage && navigator.storage.persist) {
         navigator.storage.persist().catch(() => {});

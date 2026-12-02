@@ -1050,11 +1050,14 @@ test('перша сторінка: Українська, Додати текст
     $('about-btn').click();
     assert.strictEqual($('aboutDialog').style.display, 'flex');
     assert.ok($('about-description').textContent.includes('BibleLink'));
+    assert.ok($('about-description').textContent.includes('\nАвтор програми Олег Лозінський'));
     assert.ok($('aboutDialog').querySelector('#app-version'));
     const aboutBtns = a.document.querySelector('.about-buttons');
     assert.deepStrictEqual([...aboutBtns.children].map(el => el.id), ['about-update-btn', 'about-close']);
     assert.strictEqual($('about-update-btn').textContent, 'Оновити версію');
     const css = fs.readFileSync(path.join(root, 'style.css'), 'utf8');
+    assert.match(/\.about-modal h3\s*\{[^}]*text-align:\s*center/.exec(css)[0], /center/);
+    assert.match(/\.about-modal p\s*\{[^}]*white-space:\s*pre-line/.exec(css)[0], /pre-line/);
     assert.match(/\.about-version-row\s*\{[^}]*text-align:\s*center/.exec(css)[0], /center/);
     assert.ok(!/\.about-version-link\s*\{[^}]*underline/.test(css), 'номер версії без підкреслення');
     $('about-update-btn').click();
