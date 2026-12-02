@@ -4,6 +4,7 @@
 const STORAGE_KEY = 'bible_pages';
 const SCROLLS_STORAGE_KEY = 'bible_page_scrolls';
 const LANG_STORAGE_KEY = 'bible_ui_lang';
+const BIBLE_LANG_STORAGE_KEY = 'bible_text_lang';
 const SUPPORTED_LANGS = ['uk', 'en', 'ru', 'es'];
 const DEFAULT_LANG = 'uk';
 const MAX_VERSES = 40;        // максимум віршів у підказці для діапазону
@@ -173,6 +174,7 @@ const I18N = {
 };
 
 let currentLang = DEFAULT_LANG;
+let bibleLang = DEFAULT_LANG;
 
 function loadLang() {
     try {
@@ -180,6 +182,20 @@ function loadLang() {
         if (SUPPORTED_LANGS.includes(saved)) return saved;
     } catch (e) { /* ignore */ }
     return DEFAULT_LANG;
+}
+
+function hasCustomBibleLang() {
+    try {
+        return SUPPORTED_LANGS.includes(localStorage.getItem(BIBLE_LANG_STORAGE_KEY));
+    } catch (e) { return false; }
+}
+
+function loadBibleLang() {
+    try {
+        const saved = localStorage.getItem(BIBLE_LANG_STORAGE_KEY);
+        if (SUPPORTED_LANGS.includes(saved)) return saved;
+    } catch (e) { /* ignore */ }
+    return currentLang;
 }
 
 function t(key, ...args) {
@@ -191,6 +207,8 @@ function t(key, ...args) {
 window.BibleI18n = {
     getLang: () => currentLang,
     setLang: (lang) => applyLanguage(lang),
+    getBibleLang: () => bibleLang,
+    setBibleLang: (lang) => applyBibleLanguage(lang),
     t
 };
 
@@ -986,19 +1004,19 @@ function scaleDocUnits(root) {
 function hasVisibleText(container) { return container.textContent.trim().length > 0; }
 
 /* ---------- Вірші та підказка ---------- */
-function setBibleData(data, lang = currentLang) {
+function setBibleData(data, lang = bibleLang) {
     const d = data || {};
     bibleCache[lang] = d;
-    if (lang === currentLang) bibleData = d;
+    if (lang === bibleLang) bibleData = d;
 }
 
 function loadBibleForLang(lang) {
     if (!SUPPORTED_LANGS.includes(lang)) lang = DEFAULT_LANG;
     if (bibleCache[lang]) {
-        if (lang === currentLang) bibleData = bibleCache[lang];
+        if (lang === bibleLang) bibleData = bibleCache[lang];
         return Promise.resolve(bibleCache[lang]);
     }
-    if (lang === currentLang) bibleData = {};
+    if (lang === bibleLang) bibleData = {};
     if (typeof fetch !== 'function') return Promise.resolve(null);
     if (!biblePromises[lang]) {
         const file = BIBLE_FILES[lang] || BIBLE_FILES[DEFAULT_LANG];
@@ -1006,7 +1024,7 @@ function loadBibleForLang(lang) {
             .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
             .then(data => {
                 bibleCache[lang] = data;
-                if (lang === currentLang) bibleData = data;
+                if (lang === bibleLang) bibleData = data;
                 return data;
             })
             .catch(err => {
@@ -1018,13 +1036,14 @@ function loadBibleForLang(lang) {
     return biblePromises[lang];
 }
 
-function getVerses(book, chapter, spec, lang = currentLang) {
+function getVerses(book, chapter, spec, lang = bibleLang) {
+    const dict = bibleCache[lang] || (lang === bibleLang ? bibleData : {});
     const resolvedBook = translateBookName(book, lang);
     const verses = [];
     let more = false;
     if (!spec) {
         for (let i = 1; ; i++) {
-            const t = bibleData[`${resolvedBook} ${chapter}:${i}`];
+            const t = dict[`${resolvedBook} ${chapter}:${i}`];
             if (t === undefined) break;
             if (verses.length >= CHAPTER_PREVIEW) { more = true; break; }
             verses.push({ num: i, text: t });
@@ -1043,7 +1062,7 @@ function getVerses(book, chapter, spec, lang = currentLang) {
         }
     }
     for (const i of nums) {
-        const t = bibleData[`${resolvedBook} ${chapter}:${i}`];
+        const t = dict[`${resolvedBook} ${chapter}:${i}`];
         if (t !== undefined) verses.push({ num: i, text: t });
     }
     return { verses, more };
@@ -1094,16 +1113,16 @@ function updateTooltipPosition(event) {
 
 function showForLink(link, event) {
     const { book, chapter, verses } = link.dataset;
-    const result = getVerses(book, chapter, verses, currentLang);
+    const langAtHover = bibleLang;
+    const result = getVerses(book, chapter, verses, langAtHover);
     if (result.verses.length) {
         showTooltip(event, result, link);
         return;
     }
-    if (!bibleCache[currentLang] && biblePromises[currentLang]) {
-        const langAtHover = currentLang;
+    if (!bibleCache[langAtHover] && biblePromises[langAtHover]) {
         biblePromises[langAtHover].then(() => {
-            if (currentLang !== langAtHover || !link.isConnected) return;
-            const delayed = getVerses(book, chapter, verses, currentLang);
+            if (bibleLang !== langAtHover || !link.isConnected) return;
+            const delayed = getVerses(book, chapter, verses, langAtHover);
             if (delayed.verses.length) showTooltip(event, delayed, link);
         });
     }
@@ -1334,7 +1353,7 @@ function loadPage(index) {
     saveCurrentPageScroll();
     hideTooltip();
     currentPageIndex = index;
-    const root = linkifyReferences(scaleDocUnits(sanitizeHtml(page.content)), currentLang);
+    const root = linkifyReferences(scaleDocUnits(sanitizeHtml(page.content)), bibleLang);
     $('textcontent').replaceChildren(...root.childNodes);
     renderTabs();
     updateTimerVisibility();
@@ -1560,6 +1579,7 @@ function openLimitEditor() {
     const pop = $('timer-limit-pop');
     const input = $('timer-limit-input');
     if (!pop || !input) return;
+    closeLangMenu();
     pop.hidden = false;
     input.classList.remove('invalid');
     input.value = String(+plannedMinutes().toFixed(1));
@@ -1937,20 +1957,62 @@ function setupPwaInstall() {
     updateInstallButton();
 }
 
-/* ---------- Локалізація інтерфейсу ---------- */
+/* ---------- Локалізація інтерфейсу та біблійного тексту ---------- */
+function closeLangMenu() {
+    const menu = $('lang-menu');
+    const curBtn = $('lang-current-btn');
+    if (menu) menu.hidden = true;
+    if (curBtn) curBtn.setAttribute('aria-expanded', 'false');
+}
+
+function toggleLangMenu() {
+    const menu = $('lang-menu');
+    const curBtn = $('lang-current-btn');
+    if (!menu || !curBtn) return;
+    const opening = menu.hidden;
+    if (opening) closeLimitEditor();
+    menu.hidden = !opening;
+    curBtn.setAttribute('aria-expanded', opening ? 'true' : 'false');
+}
+
 function updateLangSwitcher() {
     const switcher = $('lang-switcher');
     if (!switcher) return;
     const folder = $('folder-container');
     const isEmpty = !folder || folder.classList.contains('empty-folder');
+    const activeLang = isEmpty ? currentLang : bibleLang;
     switcher.setAttribute('aria-label', t('langLabel'));
+    const curBtn = $('lang-current-btn');
+    let activeShort = '';
+    let activeFull = '';
     switcher.querySelectorAll('.lang-btn').forEach((btn) => {
-        const active = btn.dataset.lang === currentLang;
+        const active = btn.dataset.lang === activeLang;
         btn.classList.toggle('active', active);
         btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-        const label = isEmpty ? btn.dataset.full : btn.dataset.short;
-        if (label) btn.textContent = label;
+        btn.hidden = active;
+        const full = btn.dataset.full || btn.textContent;
+        btn.textContent = full;
+        if (active) {
+            activeFull = full;
+            activeShort = btn.dataset.short || full;
+        }
     });
+    if (curBtn) {
+        curBtn.dataset.lang = activeLang;
+        if (activeShort) curBtn.textContent = activeShort;
+        if (activeFull) curBtn.setAttribute('aria-label', activeFull);
+    }
+}
+
+function applyBibleLanguage(lang, opts) {
+    if (!SUPPORTED_LANGS.includes(lang)) lang = DEFAULT_LANG;
+    bibleLang = lang;
+    try { localStorage.setItem(BIBLE_LANG_STORAGE_KEY, lang); } catch (e) { /* ignore */ }
+    loadBibleForLang(lang);
+    updateLangSwitcher();
+    if (currentPageIndex !== null && (!opts || !opts.skipPageReload)) {
+        loadPage(currentPageIndex);
+    }
 }
 
 function applyLanguage(lang, opts) {
@@ -1959,7 +2021,10 @@ function applyLanguage(lang, opts) {
     try { localStorage.setItem(LANG_STORAGE_KEY, lang); } catch (e) { /* ignore */ }
     if (document.documentElement) document.documentElement.lang = lang;
 
-    loadBibleForLang(lang);
+    if (!hasCustomBibleLang()) {
+        bibleLang = lang;
+        loadBibleForLang(lang);
+    }
     updateLangSwitcher();
 
     const verLabel = $('app-version-label');
@@ -2023,6 +2088,7 @@ function applyLanguage(lang, opts) {
 function init() {
     defaultContentHtml = $('textcontent').innerHTML;
     currentLang = loadLang();
+    bibleLang = loadBibleLang();
     pages = loadPages();
     pageScrolls = loadPageScrolls(pages.length);
 
@@ -2031,8 +2097,22 @@ function init() {
     const langSwitcher = $('lang-switcher');
     if (langSwitcher) {
         langSwitcher.addEventListener('click', (e) => {
+            if (e.target.closest('#lang-current-btn')) {
+                toggleLangMenu();
+                return;
+            }
             const btn = e.target.closest('.lang-btn');
-            if (btn && btn.dataset.lang) applyLanguage(btn.dataset.lang);
+            if (btn && btn.dataset.lang) {
+                const folder = $('folder-container');
+                const isEmpty = !folder || folder.classList.contains('empty-folder');
+                if (isEmpty) applyLanguage(btn.dataset.lang);
+                else applyBibleLanguage(btn.dataset.lang);
+                closeLangMenu();
+            }
+        });
+        document.addEventListener('click', (e) => {
+            const menu = $('lang-menu');
+            if (menu && !menu.hidden && !e.target.closest('#lang-switcher')) closeLangMenu();
         });
     }
 
@@ -2066,6 +2146,7 @@ function init() {
         if (e.key === 'Escape' && $('addDialog').style.display === 'flex') closeAddDialog();
         if (e.key === 'Escape' && $('iosInstallDialog') && $('iosInstallDialog').style.display === 'flex') closeIosInstallDialog();
         if (e.key === 'Escape' && $('confirmDialog') && $('confirmDialog').style.display === 'flex') closeConfirmDialog();
+        if (e.key === 'Escape' && $('lang-menu') && !$('lang-menu').hidden) closeLangMenu();
     });
 
     const tabs = $('side-tabs');
@@ -2093,6 +2174,7 @@ function init() {
 
     resetTimer();
     applyLanguage(currentLang, { skipPageReload: true });
+    loadBibleForLang(bibleLang);
     if (pages.length) loadPage(0); else showEmptyState();
 
     if ('serviceWorker' in navigator) {

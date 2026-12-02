@@ -833,19 +833,18 @@ body.scrolled-down:not(.edge-reveal) .timer-container {
     color: #3b1c04;
 }
 
-/* ===== Перемикач мови (перший екран + компактний режим при читанні) ===== */
+/* ===== Перемикач мови (одна активна кнопка + меню інших мов) ===== */
 .lang-switcher {
+    position: relative;
     display: flex;
     align-items: center;
     width: fit-content;
     max-width: 100%;
+    height: 26px;
     box-sizing: border-box;
-    background: rgba(255, 255, 255, 0.94);
-    border: 1px solid #8b4513;
-    border-radius: 8px;
-    padding: 4px;
-    gap: 4px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    background: transparent;
+    border: none;
+    padding: 0;
 }
 
 .folder-container.empty-folder .lang-switcher {
@@ -860,30 +859,83 @@ body.scrolled-down:not(.edge-reveal) .timer-container {
     top: 14px;
     right: 5px;
     z-index: 2900;
-    width: var(--sidebar-width);
-    min-width: 100px;
+    width: 48px;
+    min-width: 44px;
     height: 26px;
-    padding: 2px;
-    gap: 2px;
-    border-radius: 6px;
+}
+
+.lang-current-btn {
+    width: 48px;
+    min-width: 44px;
+    height: 26px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    border: 1px solid #8b4513;
     background: #fff;
+    color: #5d2e0a;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: normal;
+    line-height: 1;
+    padding: 0 4px;
+    border-radius: 6px;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    cursor: pointer;
+    white-space: nowrap;
+    box-sizing: border-box;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.lang-current-btn:active,
+.lang-current-btn[aria-expanded="true"] {
+    background-color: #F7E7CE;
+    color: #3b1c04;
+}
+
+.lang-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 3500;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 100%;
+    width: max-content;
+    box-sizing: border-box;
+    padding: 3px;
+    background: #fff;
+    border: 1px solid #8b4513;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.lang-menu[hidden] {
+    display: none;
 }
 
 .lang-btn {
-    flex: 1 1 0;
+    width: 100%;
     text-align: center;
     border: 1px solid transparent;
     background: transparent;
     color: #5d2e0a;
     font-family: inherit;
-    font-size: 16px;
+    font-size: 15px;
     line-height: 1.2;
-    padding: 7px 14px;
+    padding: 6px 9px;
     border-radius: 6px;
     cursor: pointer;
     white-space: nowrap;
+    box-sizing: border-box;
     transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.lang-btn[hidden] {
+    display: none;
 }
 
 .lang-btn:hover:not(.active) {
@@ -894,32 +946,38 @@ body.scrolled-down:not(.edge-reveal) .timer-container {
     background: #F7E7CE;
     color: #3b1c04;
     border-color: #8b4513;
-    font-weight: 600;
+    font-weight: normal;
+}
+
+.folder-container:not(.empty-folder) .lang-current-btn {
+    width: 100%;
+    height: 26px;
+    font-size: 14px;
+    line-height: 1;
+}
+
+.folder-container:not(.empty-folder) .lang-menu {
+    top: calc(100% + 4px);
+    left: auto;
+    right: 0;
+    transform: none;
+    gap: 3px;
 }
 
 .folder-container:not(.empty-folder) .lang-btn {
-    flex: 1;
-    height: 100%;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 10px;
-    line-height: 1;
-    padding: 0 3px;
-    border-radius: 4px;
+    font-size: 14px;
+    line-height: 1.2;
+    padding: 4px 7px;
+    border-radius: 5px;
 }
 
 @media (max-width: 600px) {
     .folder-container.empty-folder .lang-switcher {
-        flex-wrap: wrap;
-        justify-content: center;
         margin-bottom: 16px;
-        padding: 3px;
-        gap: 3px;
     }
     .folder-container.empty-folder .lang-btn {
         font-size: 14px;
-        padding: 6px 10px;
+        padding: 5px 8px;
     }
 }
 

@@ -543,16 +543,19 @@ test('розпізнавання та підказка залежать від �
     linksUk[2].dispatchEvent(new a.MouseEvent('mouseover', { bubbles: true }));
     assert.ok(a.document.getElementById('bible-tooltip').textContent.includes('Так бо Бог полюбив світ'));
 
-    // Перемикаємо на EN: завантажується bibleTextEN.json, підказка англійською
+    // Перемикаємо на EN: завантажується bibleTextEN.json, підказка англійською, інтерфейс лишається українським
+    a.document.getElementById('lang-current-btn').click();
     a.document.querySelector('.lang-btn[data-lang="en"]').click();
     await new Promise(r => setTimeout(r, 20));
     assert.ok(fetched.includes('bibleTextEN.json'));
+    assert.strictEqual(a.document.getElementById('add-tab-btn').textContent, 'додати', 'мова інтерфейсу не змінюється на сторінці документа');
     const linksEn = [...a.document.querySelectorAll('.bible-link')];
     assert.strictEqual(linksEn[0].dataset.book, 'John');
     linksEn[0].dispatchEvent(new a.MouseEvent('mouseover', { bubbles: true }));
     assert.ok(a.document.getElementById('bible-tooltip').textContent.includes('For this is the way God loved the world'));
 
     // Перемикаємо на RU: 1 Цар -> 1 Царств, завантажується bibleTextRU.json, підказка російською
+    a.document.getElementById('lang-current-btn').click();
     a.document.querySelector('.lang-btn[data-lang="ru"]').click();
     await new Promise(r => setTimeout(r, 20));
     assert.ok(fetched.includes('bibleTextRU.json'));
@@ -562,6 +565,7 @@ test('розпізнавання та підказка залежать від �
     assert.ok(a.document.getElementById('bible-tooltip').textContent.includes('Ибо так возлюбил Бог мир'));
 
     // Перемикаємо на ES: завантажується bibleTextES.json, підказка іспанською
+    a.document.getElementById('lang-current-btn').click();
     const esBtn = a.document.querySelector('.lang-btn[data-lang="es"]');
     assert.ok(esBtn, 'повинна бути кнопка для іспанської мови');
     esBtn.click();
@@ -610,8 +614,17 @@ test('перемикач мов не ховається при прокрутц�
     assert.ok(stickyMatch && /position:\s*sticky/.test(stickyMatch[0]));
     const compactMatch = css.match(/\.folder-container:not\(\.empty-folder\)\s+\.lang-switcher\s*\{[\s\S]*?\}/);
     assert.ok(compactMatch);
-    assert.ok(/min-width:\s*100px/.test(compactMatch[0]));
-    assert.ok(/height:\s*26px/.test(compactMatch[0]));
+    const compactW = +/width:\s*(\d+)px/.exec(compactMatch[0])[1];
+    assert.ok(compactW >= 40 && compactW <= 56, 'кнопка мови вузька під 3 літери');
+    const limitH = /\.timer-limit-btn\s*\{[^}]*(?:^|[;\s])height:\s*(\d+)px/.exec(css)[1];
+    assert.strictEqual(/height:\s*(\d+)px/.exec(compactMatch[0])[1], limitH);
+    const curBtnMatch = css.match(/(?:^|\n)\.lang-current-btn\s*\{[\s\S]*?\}/);
+    assert.ok(curBtnMatch && /font-weight:\s*normal/.test(curBtnMatch[0]), 'на кнопці мови звичайний нежирний шрифт');
+    assert.ok(/background:\s*#fff/i.test(curBtnMatch[0]), 'кнопка мови без кольорової заливки як кнопка ліміту');
+    assert.strictEqual(/(?:^|[;\s])height:\s*(\d+)px/.exec(curBtnMatch[0])[1], limitH, 'висота кнопки мови відповідає висоті кнопки ліміту');
+    const compactBtnMatch = css.match(/\.folder-container:not\(\.empty-folder\)\s+\.lang-current-btn\s*\{[\s\S]*?\}/);
+    assert.ok(compactBtnMatch && /font-size:\s*14px/.test(compactBtnMatch[0]), 'збільшений шрифт на кнопці активної мови');
+    assert.strictEqual(/(?:^|[;\s])height:\s*(\d+)px/.exec(compactBtnMatch[0])[1], limitH);
 });
 test('кнопка встановлення PWA реагує на beforeinstallprompt / appinstalled і ховається в standalone', async () => {
     const a = await makeApp();
@@ -627,6 +640,7 @@ test('кнопка встановлення PWA реагує на beforeinstallp
     assert.strictEqual(promptEvent.defaultPrevented, true);
     assert.strictEqual(btn.hidden, false);
 
+    a.document.getElementById('lang-current-btn').click();
     a.document.querySelector('.lang-btn[data-lang="en"]').click();
     assert.strictEqual(btn.textContent, 'Install app');
 
@@ -906,6 +920,53 @@ test('меню ліміту відкривається лише через кн�
     const barCss = /\.timer-progress\s*\{([^}]*)\}/.exec(css)[1];
     assert.ok(!/cursor:\s*pointer/.test(barCss), 'у .timer-progress немає cursor: pointer');
     assert.ok(!/\.timer-display\s*\{[^}]*cursor:\s*pointer/.test(css), 'у .timer-display немає cursor: pointer');
+});
+test('одна кнопка активної мови з меню інших мов; на фоні змінюється інтерфейс, у документі — мова біблійних підказок', async () => {
+    const a = await makeApp();
+    const $ = (id) => a.document.getElementById(id);
+    const visibleOptions = () => [...a.document.querySelectorAll('#lang-menu .lang-btn')].filter(b => !b.hidden);
+
+    assert.strictEqual($('lang-current-btn').textContent, 'УКР');
+    assert.strictEqual($('lang-menu').hidden, true);
+    $('lang-current-btn').click();
+    assert.strictEqual($('lang-menu').hidden, false, 'клік по активній кнопці відкриває меню');
+    assert.deepStrictEqual(visibleOptions().map(b => b.dataset.lang), ['en', 'ru', 'es'], 'у меню показуються лише інші мови');
+    assert.deepStrictEqual(visibleOptions().map(b => b.textContent), ['English', 'Русский', 'Español'], 'у меню мови відображаються повністю');
+
+    // На сторінці з фоном змінюється мова інтерфейсу
+    a.document.querySelector('#lang-menu .lang-btn[data-lang="en"]').click();
+    assert.strictEqual($('lang-menu').hidden, true, 'після вибору меню закривається');
+    assert.strictEqual($('lang-current-btn').textContent, 'ENG');
+    assert.strictEqual($('add-tab-btn').textContent, 'add');
+    assert.ok($('textcontent').textContent.includes('1 Peter 4:11'));
+
+    // Повертаємо український інтерфейс і додаємо сторінку документа
+    $('lang-current-btn').click();
+    a.document.querySelector('#lang-menu .lang-btn[data-lang="uk"]').click();
+    assert.strictEqual($('add-tab-btn').textContent, 'додати');
+    $('add-tab-btn').click();
+    $('pageTitle').value = 'Урок';
+    $('inputArea').innerHTML = '<p>Ів 3:16</p>';
+    $('saveBtn').click();
+
+    // На сторінці документа меню змінює лише мову біблійного тексту під курсором
+    const bibleEN = JSON.parse(fs.readFileSync(path.join(root, 'bibleTextEN.json'), 'utf8'));
+    a.setBibleData(bible, 'uk');
+    a.setBibleData(bibleEN, 'en');
+    $('lang-current-btn').click();
+    assert.strictEqual($('lang-menu').hidden, false);
+    assert.deepStrictEqual(visibleOptions().map(b => b.dataset.lang), ['en', 'ru', 'es']);
+    a.document.querySelector('#lang-menu .lang-btn[data-lang="en"]').click();
+    assert.strictEqual($('lang-menu').hidden, true);
+    assert.strictEqual($('lang-current-btn').textContent, 'ENG', 'кнопка мови в документі показує 3-літерне скорочення');
+    assert.strictEqual($('add-tab-btn').textContent, 'додати', 'інтерфейс лишається українським');
+    assert.strictEqual($('timer-limit-btn').textContent, 'сесія: 30 хв');
+
+    // Видаляємо вкладку — на сторінці з фоном лишається українська мова інтерфейсу
+    a.document.querySelector('#side-tabs .delete-tab').click();
+    $('confirmOkBtn').click();
+    assert.strictEqual($('lang-current-btn').textContent, 'УКР');
+    assert.strictEqual($('add-tab-btn').textContent, 'додати');
 });
 
 (async () => {
