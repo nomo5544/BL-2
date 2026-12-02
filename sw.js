@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bible-app-v1.0190';
+const CACHE_NAME = 'bible-app-v1.0192';
 
 // Без цих файлів застосунок не працює офлайн — якщо один не завантажиться, установка скасовується
 const CORE_ASSETS = [

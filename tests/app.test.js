@@ -818,15 +818,15 @@ test('кнопки таймера над дисплеєм, рівні висот
     assert.strictEqual(tabsTop - (addTop + addH), 6, 'відступ між «додати» і першою вкладкою дорівнює 6px');
     assert.strictEqual(tabsGap, 6, 'відстань між вкладками дорівнює 6px');
 });
-test('хрестик видалення всередині вкладки справа, з рамкою, фоном вкладки та інверсією при натисканні', () => {
+test('хрестик видалення всередині вкладки справа, без рамки, з фоном вкладки та інверсією при натисканні', () => {
     const css = fs.readFileSync(path.join(root, 'style.css'), 'utf8');
     const delRule = /(?:^|\n)\.delete-tab\s*\{([^}]*)\}/.exec(css)[1];
-    assert.ok(/\bright:\s*1px/.test(delRule), 'хрестик має мати мінімальний відступ 1px від правої рамки вкладки');
-    assert.ok(/(?:^|[;\s])height:\s*24px/.test(delRule), 'висота рамки хрестика залишає по 1px від верхньої й нижньої рамок вкладки');
-    assert.ok(!/\bright:\s*-/.test(delRule), 'хрестик не має виходити за межі вкладки');
+    assert.ok(/\btop:\s*0/.test(delRule), 'хрестик прилягає до внутрішньої верхньої межі вкладки');
+    assert.ok(/\bright:\s*0/.test(delRule), 'хрестик прилягає до внутрішньої правої межі вкладки');
+    assert.ok(/(?:^|[;\s])height:\s*26px/.test(delRule), 'висота хрестика дорівнює внутрішній висоті вкладки');
     assert.ok(/\bbackground:\s*#fff/i.test(delRule), 'фон хрестика як у неактивної вкладки');
-    assert.ok(/\bborder:\s*1px solid #8b4513/i.test(delRule), 'хрестик має рамку');
-    assert.ok(/\bborder-radius:\s*6px/.test(delRule), 'радіус рамки хрестика пропорційний рамці вкладки');
+    assert.ok(/\bborder:\s*none/.test(delRule), 'хрестик не має рамки');
+    assert.ok(/\bborder-radius:\s*0 5px 5px 0/.test(delRule), 'праві кути повторюють внутрішній радіус вкладки');
     assert.ok(/\bopacity:\s*0/.test(delRule), 'прихований за замовчуванням');
 
     assert.ok(/\.side-tab:hover\s+\.delete-tab\s*\{[^}]*opacity:\s*1/.test(css), 'зʼявляється при наведенні на вкладку');
