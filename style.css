@@ -652,7 +652,7 @@ body.scrolled-down:not(.edge-reveal) .timer-container {
 .timer-progress-fill {
     height: 100%;
     width: 0;
-    background: #8b4513;
+    background: #556832;
     border-radius: 3px;
     transition: width 0.25s linear, background-color 0.3s ease;
 }
