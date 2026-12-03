@@ -688,8 +688,8 @@ test('приховані при прокрутці кнопки з\'являют
     a.document.dispatchEvent(new a.MouseEvent('mousemove', { clientX: 5, clientY: 260, bubbles: true }));
     assert.ok(!a.document.body.classList.contains('edge-reveal'));
 
-    // На лівому краї (5px) в області таймера розкривається
-    a.document.dispatchEvent(new a.MouseEvent('mousemove', { clientX: 5, clientY: 60, bubbles: true }));
+    // На лівому краї (до 22px) в області таймера розкривається
+    a.document.dispatchEvent(new a.MouseEvent('mousemove', { clientX: 20, clientY: 60, bubbles: true }));
     assert.ok(a.document.body.classList.contains('edge-reveal'));
 
     // Поки курсор на кнопках або в таймері, залишається відкритим
@@ -702,8 +702,8 @@ test('приховані при прокрутці кнопки з\'являют
     assert.ok(!a.document.body.classList.contains('edge-reveal'));
 
     const css = fs.readFileSync(path.join(root, 'style.css'), 'utf8');
-    const menuHideRule = /body\.scrolled-down:not\(\.edge-reveal\)\s+\.menu-btn\s*\{([^}]*)\}/.exec(css);
-    assert.ok(menuHideRule && /translateX\(/.test(menuHideRule[1]) && /opacity:\s*0/.test(menuHideRule[1]) && /visibility:\s*hidden/.test(menuHideRule[1]), 'кнопка Меню зникає вправо при прокрутці разом з іншими кнопками');
+    const hideRule = /body\.scrolled-down:not\(\.edge-reveal\)[^{]*\.menu-btn\s*\{([^}]*)\}/.exec(css);
+    assert.ok(hideRule && /translateY\(-/.test(hideRule[1]) && !/translateX\(/.test(hideRule[1]) && /opacity:\s*0/.test(hideRule[1]) && /visibility:\s*hidden/.test(hideRule[1]), 'кнопки та вкладки зникають вгору при прокрутці, а не в боки');
 });
 test('позиція прокрутки зберігається для кожної сторінки окремо при перемиканні та перезавантаженні', async () => {
     const a = await makeApp({

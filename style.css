@@ -656,21 +656,15 @@ body {
     }
 }
 
-/* Закладки, кнопка «+» і кнопка «Меню» зникають при прокручуванні вниз і з'являються на самому початку сторінки або при підведенні курсора до лівого краю в області таймера */
+/* Закладки, кнопка «+», таймер і кнопка «Меню» зникають вгору при прокручуванні вниз і з'являються на самому початку сторінки або при підведенні курсора до лівого краю в області таймера */
 .tabs-container, .add-tab-btn, .timer-container, .menu-btn {
     transition: transform 0.25s ease, opacity 0.25s ease, visibility 0s linear 0s;
 }
 body.scrolled-down:not(.edge-reveal) .tabs-container,
 body.scrolled-down:not(.edge-reveal) .add-tab-btn,
-body.scrolled-down:not(.edge-reveal) .timer-container {
-    transform: translateX(-110%);
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transition: transform 0.25s ease, opacity 0.25s ease, visibility 0s linear 0.25s;
-}
+body.scrolled-down:not(.edge-reveal) .timer-container,
 body.scrolled-down:not(.edge-reveal) .menu-btn {
-    transform: translateX(calc(100% + 64px));
+    transform: translateY(-48px);
     opacity: 0;
     visibility: hidden;
     pointer-events: none;

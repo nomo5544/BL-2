@@ -1805,7 +1805,7 @@ function updateTimerVisibility() {
 function setupScrollHiding() {
     const HIDE_AFTER = 12; // px: скільки прокрутити, щоб сховати
     const SHOW_BELOW = 4;  // px: показуємо лише коли сторінка майже на самому початку
-    const EDGE_REVEAL_X = 12; // px від лівого краю (від 5px до краю з невеликим запасом для зручності)
+    const EDGE_REVEAL_X = 22; // px від лівого краю (від 5px до краю з запасом для зручності)
     let hidden = false;
     let revealed = false;
     let waiting = false;
