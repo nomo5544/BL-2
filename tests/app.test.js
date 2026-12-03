@@ -1050,7 +1050,7 @@ test('перша сторінка: Українська, Додати текст
     $('about-btn').click();
     assert.strictEqual($('aboutDialog').style.display, 'flex');
     assert.ok($('about-description').textContent.includes('BibleLink'));
-    assert.ok($('about-description').textContent.includes('\nАвтор програми Олег Лозінський'));
+    assert.ok($('about-description').textContent.includes('\nАвтор: Олег Лозінський'));
     assert.ok($('aboutDialog').querySelector('#app-version'));
     const aboutBtns = a.document.querySelector('.about-buttons');
     assert.deepStrictEqual([...aboutBtns.children].map(el => el.id), ['about-update-btn', 'about-close']);
