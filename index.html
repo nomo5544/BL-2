@@ -22,7 +22,7 @@
         <main class="paper-page">
             <div class="empty-top-bar">
                 <div id="lang-switcher" class="lang-switcher" role="group" aria-label="Вибір мови">
-                    <button type="button" id="lang-current-btn" class="lang-current-btn" aria-haspopup="listbox" aria-expanded="false" data-lang="uk">Українська</button>
+                    <button type="button" id="lang-current-btn" class="lang-current-btn" aria-haspopup="listbox" aria-expanded="false" data-lang="uk" title="Змінити мову">Українська</button>
                     <div id="lang-menu" class="lang-menu" role="listbox" hidden>
                         <button type="button" class="lang-btn active" data-lang="uk" aria-pressed="true" data-full="Українська" data-short="УКР" hidden>Українська</button>
                         <button type="button" class="lang-btn" data-lang="en" aria-pressed="false" data-full="English" data-short="ENG">English</button>
@@ -30,7 +30,7 @@
                         <button type="button" class="lang-btn" data-lang="es" aria-pressed="false" data-full="Español" data-short="ESP">Español</button>
                     </div>
                 </div>
-                <button type="button" id="empty-add-btn" class="empty-top-action empty-add-btn">Додати текст</button>
+                <button type="button" id="empty-add-btn" class="empty-top-action empty-add-btn" title="Додати текст або завантажити файл">Додати текст</button>
                 <button type="button" id="about-btn" class="empty-top-action about-btn">Про програму</button>
             </div>
             <div id="textcontent">
@@ -88,14 +88,14 @@
         </div>
     </div>
 
-    <button type="button" id="add-tab-btn" class="add-tab-btn" aria-label="Додати сторінку" hidden>додати</button>
-    <button type="button" id="menu-btn" class="menu-btn" hidden>Меню</button>
+    <button type="button" id="add-tab-btn" class="add-tab-btn" aria-label="Додати сторінку" title="Додати текст або завантажити файл" hidden>додати</button>
+    <button type="button" id="menu-btn" class="menu-btn" aria-label="Меню" title="Меню" hidden>☰</button>
 
     <!-- Таймер прихований, доки не відкрито жодної сторінки з текстом -->
     <div id="pwa-timer" class="timer-container" hidden>
         <div class="timer-controls">
-            <button id="resetTimerBtn" class="timer-btn reset">⟳</button>
-            <button id="timer-toggle" class="timer-btn start">START</button>
+            <button id="resetTimerBtn" class="timer-btn reset" aria-label="Скинути таймер" title="Скинути таймер">⟳</button>
+            <button id="timer-toggle" class="timer-btn start" title="Почати зворотний відлік часу">START</button>
         </div>
         <div id="timer-display" class="timer-display">30:00</div>
     </div>

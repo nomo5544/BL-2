@@ -1065,15 +1065,20 @@ test('перша сторінка: Українська, Додати текст
     assert.strictEqual($('confirmDialog').style.display, 'flex', 'Оновити версію відкриває підтвердження оновлення');
     $('confirmCancelBtn').click();
 
-    // Кнопка "Додати текст" відкриває вікно додавання; після збереження з'являються бічна кнопка додати і кнопка Меню
+    assert.strictEqual($('lang-current-btn').title, 'Змінити мову');
+    assert.strictEqual($('empty-add-btn').title, 'Додати текст або завантажити файл');
     $('empty-add-btn').click();
     assert.strictEqual($('addDialog').style.display, 'flex');
     $('pageTitle').value = 'Нотатка';
     $('inputArea').innerHTML = '<p>Текст</p>';
     $('saveBtn').click();
     assert.strictEqual($('add-tab-btn').hidden, false);
+    assert.strictEqual($('add-tab-btn').title, 'Додати текст або завантажити файл');
     assert.strictEqual($('menu-btn').hidden, false, 'на сторінці з вкладками видно кнопку Меню');
-    assert.strictEqual($('menu-btn').textContent, 'Меню');
+    assert.strictEqual($('menu-btn').textContent, '☰');
+    assert.strictEqual($('menu-btn').title, 'Меню');
+    assert.strictEqual($('resetTimerBtn').title, 'Скинути таймер');
+    assert.strictEqual($('timer-toggle').title, 'Почати зворотний відлік часу');
     assert.strictEqual($('empty-add-btn').hidden, true);
     assert.strictEqual($('about-btn').hidden, true);
     assert.strictEqual($('lang-current-btn').textContent, 'УКР');

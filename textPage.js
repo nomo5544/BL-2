@@ -53,6 +53,12 @@ const I18N = {
         emptyAddBtn: 'Додати текст',
         toNotesBtn: 'До конспекту',
         menuBtn: 'Меню',
+        langBtnTitle: 'Змінити мову',
+        addBtnTitle: 'Додати текст або завантажити файл',
+        menuBtnTitle: 'Меню',
+        resetTimerTitle: 'Скинути таймер',
+        timerStartTitle: 'Почати зворотний відлік часу',
+        timerStopTitle: 'Зупинити відлік часу',
         aboutBtn: 'Про програму',
         aboutTitle: 'Про програму',
         aboutUpdateBtn: 'Оновити версію',
@@ -100,6 +106,12 @@ const I18N = {
         emptyAddBtn: 'Add text',
         toNotesBtn: 'To notes',
         menuBtn: 'Menu',
+        langBtnTitle: 'Change language',
+        addBtnTitle: 'Add text or upload a file',
+        menuBtnTitle: 'Menu',
+        resetTimerTitle: 'Reset timer',
+        timerStartTitle: 'Start countdown timer',
+        timerStopTitle: 'Stop countdown timer',
         aboutBtn: 'About',
         aboutTitle: 'About',
         aboutUpdateBtn: 'Update version',
@@ -147,6 +159,12 @@ const I18N = {
         emptyAddBtn: 'Добавить текст',
         toNotesBtn: 'К конспекту',
         menuBtn: 'Меню',
+        langBtnTitle: 'Изменить язык',
+        addBtnTitle: 'Добавить текст или загрузить файл',
+        menuBtnTitle: 'Меню',
+        resetTimerTitle: 'Сбросить таймер',
+        timerStartTitle: 'Начать обратный отсчёт времени',
+        timerStopTitle: 'Остановить отсчёт времени',
         aboutBtn: 'О программе',
         aboutTitle: 'О программе',
         aboutUpdateBtn: 'Обновить версию',
@@ -194,6 +212,12 @@ const I18N = {
         emptyAddBtn: 'Añadir texto',
         toNotesBtn: 'Al resumen',
         menuBtn: 'Menú',
+        langBtnTitle: 'Cambiar idioma',
+        addBtnTitle: 'Añadir texto o subir un archivo',
+        menuBtnTitle: 'Menú',
+        resetTimerTitle: 'Reiniciar temporizador',
+        timerStartTitle: 'Iniciar cuenta regresiva',
+        timerStopTitle: 'Detener cuenta regresiva',
         aboutBtn: 'Acerca de',
         aboutTitle: 'Acerca de',
         aboutUpdateBtn: 'Actualizar versión',
@@ -1755,12 +1779,14 @@ function toggleTimer() {
         timer.running = false;
         clearInterval(timer.interval);
         btn.textContent = t('timerStart');
+        btn.title = t('timerStartTitle');
         btn.className = 'timer-btn start';
     } else {
         timer.startedAt = Date.now();
         timer.running = true;
         timer.interval = setInterval(updateTimerDisplay, 250);
         btn.textContent = t('timerStop');
+        btn.title = t('timerStopTitle');
         btn.className = 'timer-btn stop';
     }
     updateTimerDisplay();
@@ -1771,13 +1797,16 @@ function resetTimer() {
     timer.base = 0;
     clearInterval(timer.interval);
     const btn = $('timer-toggle');
-    if (btn) { btn.textContent = t('timerStart'); btn.className = 'timer-btn start'; }
+    if (btn) { btn.textContent = t('timerStart'); btn.title = t('timerStartTitle'); btn.className = 'timer-btn start'; }
     updateTimerDisplay();
 }
 
 function updateEmptyActionButton() {
     const emptyAddBtn = $('empty-add-btn');
-    if (emptyAddBtn) emptyAddBtn.textContent = pages.length > 0 ? t('toNotesBtn') : t('emptyAddBtn');
+    if (!emptyAddBtn) return;
+    const hasPages = pages.length > 0;
+    emptyAddBtn.textContent = hasPages ? t('toNotesBtn') : t('emptyAddBtn');
+    emptyAddBtn.title = hasPages ? t('toNotesBtn') : t('addBtnTitle');
 }
 
 // Таймер і бічна кнопка «додати» видно лише тоді, коли відкрито сторінку з текстом
@@ -2102,10 +2131,14 @@ function applyLanguage(lang, opts) {
     const verLabel = $('app-version-label');
     if (verLabel) verLabel.textContent = t('versionLabel');
 
+    const curLangBtn = $('lang-current-btn');
+    if (curLangBtn) curLangBtn.title = t('langBtnTitle');
+
     const addBtn = $('add-tab-btn');
     if (addBtn) {
         addBtn.textContent = t('addBtn');
         addBtn.setAttribute('aria-label', t('addBtnAria'));
+        addBtn.title = t('addBtnTitle');
     }
 
     const pageTitle = $('pageTitle');
@@ -2132,8 +2165,16 @@ function applyLanguage(lang, opts) {
     if (limitSave) limitSave.textContent = t('limitSaveBtn');
     refreshLimitLabel();
 
+    const resetTimerBtn = $('resetTimerBtn');
+    if (resetTimerBtn) {
+        resetTimerBtn.title = t('resetTimerTitle');
+        resetTimerBtn.setAttribute('aria-label', t('resetTimerTitle'));
+    }
     const timerToggle = $('timer-toggle');
-    if (timerToggle) timerToggle.textContent = timer.running ? t('timerStop') : t('timerStart');
+    if (timerToggle) {
+        timerToggle.textContent = timer.running ? t('timerStop') : t('timerStart');
+        timerToggle.title = timer.running ? t('timerStopTitle') : t('timerStartTitle');
+    }
 
     const installBtn = $('install-app-btn');
     if (installBtn) installBtn.textContent = t('installBtn');
@@ -2146,7 +2187,11 @@ function applyLanguage(lang, opts) {
 
     updateEmptyActionButton();
     const menuBtn = $('menu-btn');
-    if (menuBtn) menuBtn.textContent = t('menuBtn');
+    if (menuBtn) {
+        menuBtn.textContent = '☰';
+        menuBtn.setAttribute('aria-label', t('menuBtn'));
+        menuBtn.title = t('menuBtnTitle');
+    }
     const aboutBtn = $('about-btn');
     if (aboutBtn) aboutBtn.textContent = t('aboutBtn');
     const aboutTitle = $('about-title');
